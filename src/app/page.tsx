@@ -5,6 +5,8 @@ import type { FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
+  ChevronDown,
+  ChevronRight,
   Clock3,
   FileText,
   FlaskConical,
@@ -132,6 +134,7 @@ const tabs = [
 ] as const;
 
 type Tab = (typeof tabs)[number];
+type FormTab = Extract<Tab, "appointments" | "tests_scans" | "prescriptions" | "documents" | "notes" | "expenses">;
 const mobilePrimaryTabs: Tab[] = ["dashboard", "appointments", "tests_scans", "expenses"];
 const tabMeta: Record<Tab, { label: string; icon: LucideIcon }> = {
   dashboard: { label: "Dashboard", icon: LayoutDashboard },
@@ -146,6 +149,8 @@ const tabMeta: Record<Tab, { label: string; icon: LucideIcon }> = {
 const usernameDomain = import.meta.env.VITE_AUTH_USERNAME_DOMAIN ?? "bumplog.local";
 const storageBucket = import.meta.env.VITE_SUPABASE_STORAGE_BUCKET ?? "bumplog-files";
 const appLogoUrl = `${import.meta.env.BASE_URL}bumplog-logo-mother-line.svg`;
+const dreamyGradientBackgroundUrl = `${import.meta.env.BASE_URL}bg-dreamy-gradient.svg`;
+const maternityOrnamentsBackgroundUrl = `${import.meta.env.BASE_URL}bg-maternity-ornaments.svg`;
 
 function toDateTimeInputValue(date: Date) {
   const tzOffset = date.getTimezoneOffset() * 60000;
@@ -200,6 +205,14 @@ export default function Home() {
 
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [openFormsByTab, setOpenFormsByTab] = useState<Record<FormTab, boolean>>({
+    appointments: false,
+    tests_scans: false,
+    prescriptions: false,
+    documents: false,
+    notes: false,
+    expenses: false,
+  });
   const [loadingData, setLoadingData] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
@@ -479,6 +492,15 @@ export default function Home() {
     setErrorMessage("");
   };
 
+  const setFormOpen = (tab: FormTab, isOpen: boolean) => {
+    setOpenFormsByTab((current) => ({ ...current, [tab]: isOpen }));
+  };
+
+  const jumpToAddTab = (tab: FormTab) => {
+    setActiveTab(tab);
+    setFormOpen(tab, true);
+  };
+
   const resetTestScanForm = () => {
     setTestScanForm({
       appointmentId: "",
@@ -723,7 +745,12 @@ export default function Home() {
   }
 
   if (authLoading) {
-    return <main className="mx-auto max-w-3xl p-8">Loading...</main>;
+    return (
+      <main className="relative isolate mx-auto max-w-3xl p-8">
+        <BackgroundGraphics />
+        Loading...
+      </main>
+    );
   }
 
   if (!user) {
@@ -774,7 +801,12 @@ export default function Home() {
   }
 
   if (accessCheckLoading) {
-    return <main className="mx-auto max-w-3xl p-8">Checking access...</main>;
+    return (
+      <main className="relative isolate mx-auto max-w-3xl p-8">
+        <BackgroundGraphics />
+        Checking access...
+      </main>
+    );
   }
 
   if (!hasAppAccess) {
@@ -860,20 +892,71 @@ export default function Home() {
 
           <div className="space-y-4">
           {activeTab === "dashboard" && (
-            <section className="grid gap-4 md:grid-cols-3">
-              <DashboardCard title="Appointments" value={appointments.length} />
-              <DashboardCard title="Tests & scans" value={testsScans.length} />
-              <DashboardCard title="Prescriptions" value={prescriptions.length} />
-              <DashboardCard title="Documents" value={documents.length} />
-              <DashboardCard title="Notes" value={notes.length} />
-              <DashboardCard title="Expenses this month" value={`₹${currentMonthSpent.toFixed(2)}`} />
+            <section className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-3">
+                <DashboardCard title="Appointments" value={appointments.length} />
+                <DashboardCard title="Tests & scans" value={testsScans.length} />
+                <DashboardCard title="Prescriptions" value={prescriptions.length} />
+                <DashboardCard title="Documents" value={documents.length} />
+                <DashboardCard title="Notes" value={notes.length} />
+                <DashboardCard title="Expenses this month" value={`₹${currentMonthSpent.toFixed(2)}`} />
+              </div>
+              <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h3 className="text-sm font-semibold text-slate-700">Quick add</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Add a new entry directly by jumping to the right tab.
+                </p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <button
+                    onClick={() => jumpToAddTab("appointments")}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                  >
+                    + Add appointment
+                  </button>
+                  <button
+                    onClick={() => jumpToAddTab("tests_scans")}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                  >
+                    + Add test/scan
+                  </button>
+                  <button
+                    onClick={() => jumpToAddTab("prescriptions")}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                  >
+                    + Add prescription image
+                  </button>
+                  <button
+                    onClick={() => jumpToAddTab("documents")}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                  >
+                    + Add document
+                  </button>
+                  <button
+                    onClick={() => jumpToAddTab("notes")}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                  >
+                    + Add note
+                  </button>
+                  <button
+                    onClick={() => jumpToAddTab("expenses")}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                  >
+                    + Add expense
+                  </button>
+                </div>
+              </article>
             </section>
           )}
 
           {activeTab === "appointments" && (
             <section className="grid gap-4 lg:grid-cols-[340px_1fr]">
-              <FormCard title={editingAppointmentId ? "Edit appointment" : "Add appointment"}>
-                <form
+              <CollapsibleFormSection
+                title="appointment"
+                isOpen={openFormsByTab.appointments || Boolean(editingAppointmentId)}
+                onToggle={() => setFormOpen("appointments", !openFormsByTab.appointments)}
+              >
+                <FormCard title={editingAppointmentId ? "Edit appointment" : "Add appointment"}>
+                  <form
                   onSubmit={async (event) => {
                     event.preventDefault();
                     if (!supabase || !user) return;
@@ -977,8 +1060,9 @@ export default function Home() {
                       Cancel
                     </button>
                   )}
-                </form>
-              </FormCard>
+                  </form>
+                </FormCard>
+              </CollapsibleFormSection>
               <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h3 className="mb-3 text-lg font-semibold">Appointments</h3>
                 <ul className="space-y-2">
@@ -1002,6 +1086,7 @@ export default function Home() {
                         <button
                           onClick={() => {
                             setEditingAppointmentId(item.id);
+                            setFormOpen("appointments", true);
                             setAppointmentForm({
                               title: item.title,
                               doctorName: item.doctor_name ?? "",
@@ -1030,8 +1115,13 @@ export default function Home() {
 
           {activeTab === "tests_scans" && (
             <section className="grid gap-4 lg:grid-cols-[340px_1fr]">
-              <FormCard title={editingTestScanId ? "Edit test/scan" : "Add test/scan"}>
-                <form
+              <CollapsibleFormSection
+                title="test/scan"
+                isOpen={openFormsByTab.tests_scans || Boolean(editingTestScanId)}
+                onToggle={() => setFormOpen("tests_scans", !openFormsByTab.tests_scans)}
+              >
+                <FormCard title={editingTestScanId ? "Edit test/scan" : "Add test/scan"}>
+                  <form
                   onSubmit={async (event) => {
                     event.preventDefault();
                     if (!supabase || !user) return;
@@ -1168,8 +1258,9 @@ export default function Home() {
                       Cancel
                     </button>
                   )}
-                </form>
-              </FormCard>
+                  </form>
+                </FormCard>
+              </CollapsibleFormSection>
               <ListCard
                 title="Tests & scans"
                 items={testsScans.map((item) => ({
@@ -1185,6 +1276,7 @@ export default function Home() {
                   const record = testsScans.find((item) => item.id === id);
                   if (!record) return;
                   setEditingTestScanId(id);
+                  setFormOpen("tests_scans", true);
                   setTestScanForm({
                     appointmentId: record.appointment_id ?? "",
                     title: record.title,
@@ -1203,8 +1295,13 @@ export default function Home() {
 
           {activeTab === "prescriptions" && (
             <section className="grid gap-4 lg:grid-cols-[340px_1fr]">
-              <FormCard title="Add prescription image">
-                <form
+              <CollapsibleFormSection
+                title="prescription image"
+                isOpen={openFormsByTab.prescriptions}
+                onToggle={() => setFormOpen("prescriptions", !openFormsByTab.prescriptions)}
+              >
+                <FormCard title="Add prescription image">
+                  <form
                   onSubmit={async (event) => {
                     event.preventDefault();
                     if (!supabase || !user) return;
@@ -1276,8 +1373,9 @@ export default function Home() {
                   <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     Save
                   </button>
-                </form>
-              </FormCard>
+                  </form>
+                </FormCard>
+              </CollapsibleFormSection>
               <ListCard
                 title="Prescriptions"
                 items={prescriptions.map((item) => ({
@@ -1298,8 +1396,13 @@ export default function Home() {
 
           {activeTab === "documents" && (
             <section className="grid gap-4 lg:grid-cols-[340px_1fr]">
-              <FormCard title="Add document metadata">
-                <form
+              <CollapsibleFormSection
+                title="document"
+                isOpen={openFormsByTab.documents}
+                onToggle={() => setFormOpen("documents", !openFormsByTab.documents)}
+              >
+                <FormCard title="Add document metadata">
+                  <form
                   onSubmit={async (event) => {
                     event.preventDefault();
                     if (!supabase || !user) return;
@@ -1384,8 +1487,9 @@ export default function Home() {
                   <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     Save
                   </button>
-                </form>
-              </FormCard>
+                  </form>
+                </FormCard>
+              </CollapsibleFormSection>
               <ListCard
                 title="Documents"
                 items={documents.map((item) => ({
@@ -1408,8 +1512,13 @@ export default function Home() {
 
           {activeTab === "notes" && (
             <section className="grid gap-4 lg:grid-cols-[340px_1fr]">
-              <FormCard title="Add note/symptom">
-                <form
+              <CollapsibleFormSection
+                title="note"
+                isOpen={openFormsByTab.notes}
+                onToggle={() => setFormOpen("notes", !openFormsByTab.notes)}
+              >
+                <FormCard title="Add note/symptom">
+                  <form
                   onSubmit={async (event) => {
                     event.preventDefault();
                     if (!supabase || !user) return;
@@ -1460,8 +1569,9 @@ export default function Home() {
                   <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     Save
                   </button>
-                </form>
-              </FormCard>
+                  </form>
+                </FormCard>
+              </CollapsibleFormSection>
               <ListCard
                 title="Notes"
                 items={notes.map((item) => ({
@@ -1476,8 +1586,13 @@ export default function Home() {
 
           {activeTab === "expenses" && (
             <section className="grid gap-4 lg:grid-cols-[340px_1fr]">
-              <FormCard title="Add expense">
-                <form
+              <CollapsibleFormSection
+                title="expense"
+                isOpen={openFormsByTab.expenses}
+                onToggle={() => setFormOpen("expenses", !openFormsByTab.expenses)}
+              >
+                <FormCard title="Add expense">
+                  <form
                   onSubmit={async (event) => {
                     event.preventDefault();
                     if (!supabase || !user) return;
@@ -1606,8 +1721,9 @@ export default function Home() {
                   <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     Save
                   </button>
-                </form>
-              </FormCard>
+                  </form>
+                </FormCard>
+              </CollapsibleFormSection>
               <ListCard
                 title="Expenses"
                 items={expenses.map((item) => ({
@@ -1699,9 +1815,25 @@ export default function Home() {
 function BackgroundGraphics() {
   return (
     <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-rose-100/60 blur-3xl" />
-      <div className="absolute -right-24 top-24 h-72 w-72 rounded-full bg-violet-100/60 blur-3xl" />
-      <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-sky-100/60 blur-3xl" />
+      <img
+        src={dreamyGradientBackgroundUrl}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full object-cover opacity-65"
+      />
+      <img
+        src={maternityOrnamentsBackgroundUrl}
+        alt=""
+        aria-hidden="true"
+        className="absolute -right-10 top-4 h-[72%] w-[72%] object-contain opacity-55"
+      />
+      <img
+        src={maternityOrnamentsBackgroundUrl}
+        alt=""
+        aria-hidden="true"
+        className="absolute -left-16 bottom-0 h-[52%] w-[52%] scale-x-[-1] object-contain opacity-42"
+      />
+      <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-rose-100/55 blur-3xl" />
     </div>
   );
 }
@@ -1728,6 +1860,32 @@ function DashboardCard({ title, value }: { title: string; value: string | number
       </div>
       <p className="mt-4 text-2xl font-semibold text-slate-800">{value}</p>
     </article>
+  );
+}
+
+function CollapsibleFormSection({
+  title,
+  isOpen,
+  onToggle,
+  children,
+}: {
+  title: string;
+  isOpen: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-2">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+      >
+        {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+        {isOpen ? `Hide ${title}` : `Add ${title}`}
+      </button>
+      {isOpen && children}
+    </section>
   );
 }
 

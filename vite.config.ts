@@ -22,9 +22,20 @@ export default defineConfig({
         scope: "/bumplog/",
         icons: [
           {
-            src: "/bumplog/pwa-icon.svg",
+            src: "/bumplog/pwa-app-icon.svg",
+            sizes: "192x192",
+            type: "image/svg+xml",
+          },
+          {
+            src: "/bumplog/pwa-app-icon.svg",
             sizes: "512x512",
             type: "image/svg+xml",
+          },
+          {
+            src: "/bumplog/pwa-app-icon.svg",
+            sizes: "512x512",
+            type: "image/svg+xml",
+            purpose: "maskable",
           },
         ],
       },

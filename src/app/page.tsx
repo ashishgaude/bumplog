@@ -3,7 +3,23 @@
 import type { User } from "@supabase/supabase-js";
 import type { FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
+import {
+  CalendarDays,
+  Clock3,
+  FileText,
+  FlaskConical,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  NotebookPen,
+  Pill,
+  type LucideIcon,
+  Wallet,
+} from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { TimelineView, type TimelineItem } from "../components/timeline/TimelineView";
+import { CustomDateTimeInput } from "../components/ui/CustomDateTimeInput";
+import { CustomSelect } from "../components/ui/CustomSelect";
 
 type LinkedRecordType =
   | "appointment"
@@ -82,12 +98,7 @@ type AppUser = {
   username: string;
   is_active: boolean;
 };
-type AutoTimelineItem = {
-  id: string;
-  title: string;
-  subtitle: string;
-  date: string;
-};
+type AutoTimelineItem = TimelineItem;
 
 const expenseCategories: ExpenseCategory[] = [
   "consultation",
@@ -121,8 +132,20 @@ const tabs = [
 ] as const;
 
 type Tab = (typeof tabs)[number];
+const mobilePrimaryTabs: Tab[] = ["dashboard", "appointments", "tests_scans", "expenses"];
+const tabMeta: Record<Tab, { label: string; icon: LucideIcon }> = {
+  dashboard: { label: "Dashboard", icon: LayoutDashboard },
+  appointments: { label: "Appointments", icon: CalendarDays },
+  tests_scans: { label: "Tests scans", icon: FlaskConical },
+  prescriptions: { label: "Prescriptions", icon: Pill },
+  documents: { label: "Documents", icon: FileText },
+  timeline: { label: "Timeline", icon: Clock3 },
+  notes: { label: "Notes", icon: NotebookPen },
+  expenses: { label: "Expenses", icon: Wallet },
+};
 const usernameDomain = import.meta.env.VITE_AUTH_USERNAME_DOMAIN ?? "bumplog.local";
 const storageBucket = import.meta.env.VITE_SUPABASE_STORAGE_BUCKET ?? "bumplog-files";
+const appLogoUrl = `${import.meta.env.BASE_URL}bumplog-logo-mother-line.svg`;
 
 function toDateTimeInputValue(date: Date) {
   const tzOffset = date.getTimezoneOffset() * 60000;
@@ -176,6 +199,7 @@ export default function Home() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
 
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
@@ -390,6 +414,7 @@ export default function Home() {
         title: `Appointment: ${item.title}`,
         subtitle: `${item.status}${item.doctor_name ? ` • Dr. ${item.doctor_name}` : ""}`,
         date: item.starts_at,
+        type: "appointment",
       });
     });
 
@@ -400,6 +425,7 @@ export default function Home() {
         title: `Test/Scan: ${item.title}`,
         subtitle: item.status,
         date: item.due_on,
+        type: "test_scan",
       });
     });
 
@@ -411,6 +437,7 @@ export default function Home() {
         title: `Prescription uploaded`,
         subtitle: appointment.title,
         date: appointment.starts_at,
+        type: "prescription",
       });
     });
 
@@ -420,6 +447,7 @@ export default function Home() {
         title: `Document: ${item.title}`,
         subtitle: item.category,
         date: item.created_at,
+        type: "document",
       });
     });
 
@@ -429,6 +457,7 @@ export default function Home() {
         title: "Symptom note",
         subtitle: item.note,
         date: item.note_date,
+        type: "note",
       });
     });
 
@@ -438,6 +467,7 @@ export default function Home() {
         title: `Expense: ₹${Number(item.amount).toFixed(2)}`,
         subtitle: item.category,
         date: item.spent_on,
+        type: "expense",
       });
     });
 
@@ -678,8 +708,12 @@ export default function Home() {
 
   if (!isSupabaseConfigured) {
     return (
-      <main className="mx-auto max-w-3xl p-8">
-        <h1 className="text-2xl font-bold">BumpLog</h1>
+      <main className="relative isolate mx-auto max-w-3xl p-8">
+        <BackgroundGraphics />
+        <div className="flex items-center gap-3">
+          <img src={appLogoUrl} alt="BumpLog logo" className="h-10 w-10 rounded-xl border bg-white p-1" />
+          <h1 className="brand-title text-2xl font-semibold">BumpLog</h1>
+        </div>
         <p className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
           Supabase credentials are missing. Add VITE_SUPABASE_URL and
           VITE_SUPABASE_ANON_KEY in .env.
@@ -694,13 +728,17 @@ export default function Home() {
 
   if (!user) {
     return (
-      <main className="mx-auto min-h-screen max-w-md px-6 py-12">
-        <h1 className="text-3xl font-bold">BumpLog</h1>
+      <main className="relative isolate mx-auto min-h-screen max-w-md px-6 py-12">
+        <BackgroundGraphics />
+        <div className="flex items-center gap-3">
+          <img src={appLogoUrl} alt="BumpLog logo" className="h-12 w-12 rounded-xl border bg-white p-1" />
+          <h1 className="brand-title text-3xl font-semibold">BumpLog</h1>
+        </div>
         <p className="mt-2 text-sm text-slate-600">
           Pregnancy tracker for appointments, tests, prescriptions, docs, notes,
           timeline, and expenses.
         </p>
-        <form onSubmit={handleAuthSubmit} className="mt-6 space-y-3 rounded-lg border p-4">
+        <form onSubmit={handleAuthSubmit} className="mt-6 space-y-3 rounded-xl border bg-white/80 p-4">
           <label className="block text-sm font-medium">Username</label>
           <input
             type="text"
@@ -722,7 +760,7 @@ export default function Home() {
             placeholder="••••••••"
             autoComplete="current-password"
           />
-          <button type="submit" className="w-full rounded-md bg-slate-900 px-4 py-2 text-white">
+          <button type="submit" className="w-full rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
             Sign in
           </button>
           <p className="text-xs text-slate-500">
@@ -741,8 +779,12 @@ export default function Home() {
 
   if (!hasAppAccess) {
     return (
-      <main className="mx-auto min-h-screen max-w-xl px-6 py-12">
-        <h1 className="text-3xl font-bold">BumpLog</h1>
+      <main className="relative isolate mx-auto min-h-screen max-w-xl px-6 py-12">
+        <BackgroundGraphics />
+        <div className="flex items-center gap-3">
+          <img src={appLogoUrl} alt="BumpLog logo" className="h-12 w-12 rounded-xl border bg-white p-1" />
+          <h1 className="brand-title text-3xl font-semibold">BumpLog</h1>
+        </div>
         <p className="mt-4 rounded-md border border-red-300 bg-red-50 p-4 text-red-800">
           You are signed in, but this account is not approved for BumpLog.
           Ask admin to add your auth user in bumplog.app_users with is_active=true.
@@ -752,22 +794,34 @@ export default function Home() {
           onClick={handleSignOut}
           className="mt-4 rounded-md border px-4 py-2 text-sm"
         >
-          Sign out
+          <span className="inline-flex items-center gap-1">
+            <LogOut className="h-4 w-4" />
+            Sign out
+          </span>
         </button>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8">
+    <main className="relative isolate mx-auto min-h-screen w-full max-w-7xl px-4 py-6 pb-32 sm:px-8 lg:pb-6">
+      <BackgroundGraphics />
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold">BumpLog</h1>
+        <div className="flex items-center gap-3">
+          <img src={appLogoUrl} alt="BumpLog logo" className="h-12 w-12 rounded-xl border bg-white p-1" />
+          <div>
+          <h1 className="brand-title text-2xl font-semibold sm:text-3xl">BumpLog</h1>
           <p className="text-sm text-slate-600">Signed in as {emailToUsername(user.email)}</p>
+          </div>
         </div>
-        <button onClick={handleSignOut} className="rounded-md border px-4 py-2 text-sm">
-          Sign out
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button onClick={handleSignOut} className="rounded-md border px-4 py-2 text-sm">
+            <span className="inline-flex items-center gap-1">
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </span>
+          </button>
+        </div>
       </header>
 
       <p className="mb-6 text-sm text-slate-600">Personal mode is enabled.</p>
@@ -777,20 +831,34 @@ export default function Home() {
       {loadingData && <p className="mb-3 text-sm text-slate-500">Refreshing data...</p>}
 
       <>
-          <nav className="mb-6 flex flex-wrap gap-2">
-            {tabs.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`rounded-md px-3 py-1.5 text-sm ${
-                  activeTab === tab ? "bg-slate-900 text-white" : "border"
-                }`}
-              >
-                {tab.replaceAll("_", " ")}
-              </button>
-            ))}
-          </nav>
+        <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+          <aside className="hidden lg:block">
+            <nav className="grid gap-2 lg:sticky lg:top-6">
+              {tabs.map((tab) => (
+                (() => {
+                  const Icon = tabMeta[tab].icon;
+                  return (
+                    <button
+                      key={tab}
+                      onClick={() => setActiveTab(tab)}
+                      className={`rounded-lg px-3 py-2 text-sm text-left ${
+                        activeTab === tab
+                          ? "border border-rose-200 bg-rose-100 text-rose-800"
+                          : "border bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Icon className="h-4 w-4" />
+                        {tabMeta[tab].label}
+                      </span>
+                    </button>
+                  );
+                })()
+              ))}
+            </nav>
+          </aside>
 
+          <div className="space-y-4">
           {activeTab === "dashboard" && (
             <section className="grid gap-4 md:grid-cols-3">
               <DashboardCard title="Appointments" value={appointments.length} />
@@ -859,16 +927,15 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <input
+                  <CustomDateTimeInput
                     type="datetime-local"
                     required
                     value={appointmentForm.startsAt}
                     onChange={(event) =>
                       setAppointmentForm((current) => ({ ...current, startsAt: event.target.value }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   />
-                  <select
+                  <CustomSelect
                     value={appointmentForm.status}
                     onChange={(event) =>
                       setAppointmentForm((current) => ({
@@ -876,12 +943,11 @@ export default function Home() {
                         status: event.target.value as AppointmentStatus,
                       }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   >
                     <option value="scheduled">scheduled</option>
                     <option value="completed">completed</option>
                     <option value="cancelled">cancelled</option>
-                  </select>
+                  </CustomSelect>
                   <textarea
                     placeholder="Notes"
                     value={appointmentForm.notes}
@@ -890,7 +956,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-white">
+                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     {editingAppointmentId ? "Update" : "Save"}
                   </button>
                   {editingAppointmentId && (
@@ -913,7 +979,7 @@ export default function Home() {
                   )}
                 </form>
               </FormCard>
-              <article className="rounded-lg border p-4">
+              <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <h3 className="mb-3 text-lg font-semibold">Appointments</h3>
                 <ul className="space-y-2">
                   {appointments.length === 0 && (
@@ -922,7 +988,7 @@ export default function Home() {
                   {appointments.map((item) => (
                     <li
                       key={item.id}
-                      className="flex items-start justify-between gap-3 rounded-md border p-3"
+                      className="flex items-start justify-between gap-3 rounded-xl border bg-white/80 p-3"
                     >
                       <div>
                         <p className="font-medium">{item.title}</p>
@@ -1013,12 +1079,11 @@ export default function Home() {
                   }}
                   className="space-y-2"
                 >
-                  <select
+                  <CustomSelect
                     value={testScanForm.appointmentId}
                     onChange={(event) =>
                       setTestScanForm((current) => ({ ...current, appointmentId: event.target.value }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   >
                     <option value="">Link to appointment (optional)</option>
                     {appointments.map((item) => (
@@ -1026,7 +1091,7 @@ export default function Home() {
                         {item.title} ({new Date(item.starts_at).toLocaleDateString()})
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                   <input
                     required
                     placeholder="Title"
@@ -1044,15 +1109,14 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <input
+                  <CustomDateTimeInput
                     type="datetime-local"
                     value={testScanForm.dueOn}
                     onChange={(event) =>
                       setTestScanForm((current) => ({ ...current, dueOn: event.target.value }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   />
-                  <select
+                  <CustomSelect
                     value={testScanForm.status}
                     onChange={(event) =>
                       setTestScanForm((current) => ({
@@ -1060,13 +1124,12 @@ export default function Home() {
                         status: event.target.value as TestScanStatus,
                       }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   >
                     <option value="scheduled">scheduled</option>
                     <option value="completed">completed</option>
                     <option value="cancelled">cancelled</option>
                     <option value="pending_report">pending_report</option>
-                  </select>
+                  </CustomSelect>
                   <textarea
                     placeholder="Notes"
                     value={testScanForm.notes}
@@ -1093,7 +1156,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-white">
+                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     {editingTestScanId ? "Update" : "Save"}
                   </button>
                   {editingTestScanId && (
@@ -1173,7 +1236,7 @@ export default function Home() {
                   }}
                   className="space-y-2"
                 >
-                  <select
+                  <CustomSelect
                     required
                     value={prescriptionForm.appointmentId}
                     onChange={(event) =>
@@ -1182,7 +1245,6 @@ export default function Home() {
                         appointmentId: event.target.value,
                       }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   >
                     <option value="">Select appointment</option>
                     {appointments.map((item) => (
@@ -1190,7 +1252,7 @@ export default function Home() {
                         {item.title} ({new Date(item.starts_at).toLocaleDateString()})
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                   <input
                     required
                     type="file"
@@ -1211,7 +1273,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-white">
+                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     Save
                   </button>
                 </form>
@@ -1296,7 +1358,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <select
+                  <CustomSelect
                     value={documentForm.linkedType}
                     onChange={(event) =>
                       setDocumentForm((current) => ({
@@ -1304,14 +1366,13 @@ export default function Home() {
                         linkedType: event.target.value as LinkedRecordType,
                       }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   >
                     {linkedTypes.map((option) => (
                       <option key={option} value={option}>
                         {option}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                   <input
                     placeholder="Linked record id (optional)"
                     value={documentForm.linkedId}
@@ -1320,7 +1381,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-white">
+                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     Save
                   </button>
                 </form>
@@ -1341,14 +1402,7 @@ export default function Home() {
 
           {activeTab === "timeline" && (
             <section>
-              <ListCard
-                title="Auto-generated timeline"
-                items={autoTimelineItems.map((item) => ({
-                  id: item.id,
-                  title: item.title,
-                  subtitle: `${new Date(item.date).toLocaleDateString()} • ${item.subtitle}`,
-                }))}
-              />
+              <TimelineView items={autoTimelineItems} />
             </section>
           )}
 
@@ -1378,14 +1432,13 @@ export default function Home() {
                   }}
                   className="space-y-2"
                 >
-                  <input
+                  <CustomDateTimeInput
                     type="date"
                     required
                     value={noteForm.noteDate}
                     onChange={(event) =>
                       setNoteForm((current) => ({ ...current, noteDate: event.target.value }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   />
                   <input
                     placeholder="Symptoms"
@@ -1404,7 +1457,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-white">
+                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     Save
                   </button>
                 </form>
@@ -1458,14 +1511,13 @@ export default function Home() {
                   }}
                   className="space-y-2"
                 >
-                  <input
+                  <CustomDateTimeInput
                     type="datetime-local"
                     required
                     value={expenseForm.spentOn}
                     onChange={(event) =>
                       setExpenseForm((current) => ({ ...current, spentOn: event.target.value }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   />
                   <input
                     required
@@ -1479,7 +1531,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <select
+                  <CustomSelect
                     value={expenseForm.category}
                     onChange={(event) =>
                       setExpenseForm((current) => ({
@@ -1487,14 +1539,13 @@ export default function Home() {
                         category: event.target.value as ExpenseCategory,
                       }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   >
                     {expenseCategories.map((category) => (
                       <option key={category} value={category}>
                         {category}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                   <textarea
                     placeholder="Note"
                     value={expenseForm.note}
@@ -1503,7 +1554,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <select
+                  <CustomSelect
                     value={expenseForm.linkedType}
                     onChange={(event) =>
                       setExpenseForm((current) => ({
@@ -1512,22 +1563,20 @@ export default function Home() {
                         linkedId: "",
                       }))
                     }
-                    className="w-full rounded-md border px-3 py-2"
                   >
                     {expenseLinkedTypes.map((option) => (
                       <option key={option} value={option}>
                         {option}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                   {expenseForm.linkedType === "appointment" && (
-                    <select
+                    <CustomSelect
                       required
                       value={expenseForm.linkedId}
                       onChange={(event) =>
                         setExpenseForm((current) => ({ ...current, linkedId: event.target.value }))
                       }
-                      className="w-full rounded-md border px-3 py-2"
                     >
                       <option value="">Select appointment</option>
                       {appointments.map((item) => (
@@ -1535,16 +1584,15 @@ export default function Home() {
                           {item.title} ({new Date(item.starts_at).toLocaleDateString()})
                         </option>
                       ))}
-                    </select>
+                    </CustomSelect>
                   )}
                   {expenseForm.linkedType === "test_scan" && (
-                    <select
+                    <CustomSelect
                       required
                       value={expenseForm.linkedId}
                       onChange={(event) =>
                         setExpenseForm((current) => ({ ...current, linkedId: event.target.value }))
                       }
-                      className="w-full rounded-md border px-3 py-2"
                     >
                       <option value="">Select test/scan</option>
                       {testsScans.map((item) => (
@@ -1553,9 +1601,9 @@ export default function Home() {
                           {item.due_on ? ` (${item.due_on})` : ""}
                         </option>
                       ))}
-                    </select>
+                    </CustomSelect>
                   )}
-                  <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-white">
+                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
                     Save
                   </button>
                 </form>
@@ -1571,26 +1619,128 @@ export default function Home() {
               />
             </section>
           )}
+          </div>
+        </div>
 
-
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 px-2 py-2 backdrop-blur lg:hidden">
+          {isMobileMenuOpen && (
+            <div className="absolute inset-x-0 bottom-full border-t border-x bg-white p-2 shadow-lg">
+              <div className="grid grid-cols-2 gap-2">
+                {tabs
+                  .filter((tab) => !mobilePrimaryTabs.includes(tab))
+                  .map((tab) => {
+                    const Icon = tabMeta[tab].icon;
+                    return (
+                      <button
+                        key={`mobile-more-${tab}`}
+                        onClick={() => {
+                          setActiveTab(tab);
+                          setIsMobileMenuOpen(false);
+                        }}
+                        className={`rounded-md px-2 py-2 text-xs ${
+                          activeTab === tab
+                            ? "border border-rose-200 bg-rose-100 text-rose-800"
+                            : "border bg-white text-slate-700"
+                        }`}
+                      >
+                        <span className="flex items-center justify-center gap-1">
+                          <Icon className="h-3.5 w-3.5" />
+                          {tabMeta[tab].label}
+                        </span>
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+          <div className="mx-auto grid max-w-7xl grid-cols-5 gap-1">
+            {mobilePrimaryTabs.map((tab) => {
+              const Icon = tabMeta[tab].icon;
+              return (
+                <button
+                  key={`mobile-${tab}`}
+                  onClick={() => {
+                    setActiveTab(tab);
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className={`rounded-md px-2 py-2 text-[11px] leading-tight ${
+                    activeTab === tab
+                      ? "border border-rose-200 bg-rose-100 text-rose-800"
+                      : "border bg-white text-slate-700"
+                  }`}
+                >
+                  <span className="flex flex-col items-center gap-0.5">
+                    <Icon className="h-3.5 w-3.5" />
+                    {tabMeta[tab].label}
+                  </span>
+                </button>
+              );
+            })}
+            <button
+              onClick={() => setIsMobileMenuOpen((current) => !current)}
+              className={`rounded-md px-2 py-2 text-[11px] leading-tight ${
+                isMobileMenuOpen || !mobilePrimaryTabs.includes(activeTab)
+                  ? "border border-rose-200 bg-rose-100 text-rose-800"
+                  : "border bg-white text-slate-700"
+              }`}
+            >
+              <span className="flex flex-col items-center gap-0.5">
+                <Menu className="h-3.5 w-3.5" />
+                More
+              </span>
+            </button>
+          </div>
+        </nav>
       </>
     </main>
   );
 }
 
-function DashboardCard({ title, value }: { title: string; value: string | number }) {
+function BackgroundGraphics() {
   return (
-    <article className="rounded-lg border bg-white p-4">
-      <h3 className="text-sm text-slate-500">{title}</h3>
-      <p className="mt-1 text-2xl font-semibold">{value}</p>
+    <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-rose-100/60 blur-3xl" />
+      <div className="absolute -right-24 top-24 h-72 w-72 rounded-full bg-violet-100/60 blur-3xl" />
+      <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-sky-100/60 blur-3xl" />
+    </div>
+  );
+}
+
+function DashboardCard({ title, value }: { title: string; value: string | number }) {
+  const styles: Record<string, { icon: LucideIcon; iconTone: string }> = {
+    Appointments: { icon: CalendarDays, iconTone: "text-sky-700 bg-sky-50" },
+    "Tests & scans": { icon: FlaskConical, iconTone: "text-violet-700 bg-violet-50" },
+    Prescriptions: { icon: Pill, iconTone: "text-emerald-700 bg-emerald-50" },
+    Documents: { icon: FileText, iconTone: "text-slate-700 bg-slate-100" },
+    Notes: { icon: NotebookPen, iconTone: "text-purple-700 bg-purple-50" },
+    "Expenses this month": { icon: Wallet, iconTone: "text-amber-700 bg-amber-50" },
+  };
+  const style = styles[title] ?? { icon: LayoutDashboard, iconTone: "text-slate-700 bg-slate-100" };
+  const Icon = style.icon;
+
+  return (
+    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="text-sm font-medium text-slate-600">{title}</h3>
+        <span className={`rounded-xl p-2 ${style.iconTone}`}>
+          <Icon className="h-4 w-4" />
+        </span>
+      </div>
+      <p className="mt-4 text-2xl font-semibold text-slate-800">{value}</p>
     </article>
   );
 }
 
-function FormCard({ title, children }: { title: string; children: ReactNode }) {
+function FormCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <article className="rounded-lg border p-4">
-      <h3 className="mb-3 text-lg font-semibold">{title}</h3>
+    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <h3 className="mb-3 text-lg font-semibold text-slate-700">{title}</h3>
       {children}
     </article>
   );
@@ -1616,12 +1766,12 @@ function ListCard({
   onDelete?: (id: string) => void;
 }) {
   return (
-    <article className="rounded-lg border p-4">
-      <h3 className="mb-3 text-lg font-semibold">{title}</h3>
+    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <h3 className="mb-3 text-lg font-semibold text-slate-700">{title}</h3>
       <ul className="space-y-2">
         {items.length === 0 && <li className="text-sm text-slate-500">No records yet.</li>}
         {items.map((item) => (
-          <li key={item.id} className="flex items-start justify-between gap-3 rounded-md border p-3">
+          <li key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
             <div>
               <p className="font-medium">{item.title}</p>
               <p className="text-sm text-slate-600">{item.subtitle}</p>

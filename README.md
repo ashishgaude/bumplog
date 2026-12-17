@@ -56,10 +56,10 @@ The app now uses username/password sign-in:
 - username `ashish` maps to email `ashish@bumplog.local` (or your configured domain)
 - you can also enter a full email directly as username
 - only users allowlisted in `bumplog.app_users` with `is_active=true` can access app data
-- prescriptions support selecting multiple images per submission (stored in Supabase Storage and linked to an appointment)
+- prescriptions support selecting multiple files (images/PDFs) per submission (stored in Supabase Storage and linked to an appointment)
 - prescriptions now support a dedicated date + time field
-- tests/scans can optionally include multiple uploaded request and result image pages
-- tests/scans can optionally include multiple uploaded receipt image pages
+- tests/scans can optionally include multiple uploaded request/result files (images/PDFs)
+- tests/scans can optionally include multiple uploaded receipt files (images/PDFs)
 - tests/scans can optionally be linked to an appointment
 - appointments support attaching a question list and storing answers later
 - tests/scans due schedule now supports date + time

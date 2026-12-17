@@ -261,6 +261,9 @@ export default function Home() {
   const [testScanFile, setTestScanFile] = useState<File[]>([]);
   const [testScanResultFile, setTestScanResultFile] = useState<File[]>([]);
   const [testScanReceiptFile, setTestScanReceiptFile] = useState<File[]>([]);
+  const [testScanRequestPaths, setTestScanRequestPaths] = useState<string[]>([]);
+  const [testScanResultPaths, setTestScanResultPaths] = useState<string[]>([]);
+  const [testScanReceiptPaths, setTestScanReceiptPaths] = useState<string[]>([]);
   const [prescriptionForm, setPrescriptionForm] = useState({
     appointmentId: "",
     instructions: "",
@@ -562,6 +565,9 @@ export default function Home() {
     setTestScanFile([]);
     setTestScanResultFile([]);
     setTestScanReceiptFile([]);
+    setTestScanRequestPaths([]);
+    setTestScanResultPaths([]);
+    setTestScanReceiptPaths([]);
     setEditingTestScanId(null);
   };
 
@@ -1112,7 +1118,7 @@ export default function Home() {
                     onClick={() => jumpToAddTab("prescriptions")}
                     className="rounded-xl border border-[#d7d0c3] bg-[#f1ece2] px-3 py-2 text-sm text-left hover:bg-[#e8e1d3]"
                   >
-                    + Add prescription image
+                    + Add prescription file
                   </button>
                   <button
                     onClick={() => jumpToAddTab("documents")}
@@ -1444,19 +1450,25 @@ export default function Home() {
                     const editingItem = editingTestScanId
                       ? testsScans.find((item) => item.id === editingTestScanId) ?? null
                       : null;
-                    let requestPaths = parseStoragePaths(editingItem?.image_path);
+                    let requestPaths = editingTestScanId
+                      ? testScanRequestPaths
+                      : parseStoragePaths(editingItem?.image_path);
                     if (testScanFile.length > 0) {
                       const uploadedPaths = await uploadFilesToStorage(testScanFile, "tests-scans");
                       if (!uploadedPaths) return;
                       requestPaths = uploadedPaths;
                     }
-                    let resultPaths = parseStoragePaths(editingItem?.result_image_path);
+                    let resultPaths = editingTestScanId
+                      ? testScanResultPaths
+                      : parseStoragePaths(editingItem?.result_image_path);
                     if (testScanResultFile.length > 0) {
                       const uploadedPaths = await uploadFilesToStorage(testScanResultFile, "tests-scans");
                       if (!uploadedPaths) return;
                       resultPaths = uploadedPaths;
                     }
-                    let receiptPaths = parseStoragePaths(editingItem?.receipt_image_path);
+                    let receiptPaths = editingTestScanId
+                      ? testScanReceiptPaths
+                      : parseStoragePaths(editingItem?.receipt_image_path);
                     if (testScanReceiptFile.length > 0) {
                       const uploadedPaths = await uploadFilesToStorage(testScanReceiptFile, "tests-scans");
                       if (!uploadedPaths) return;
@@ -1551,30 +1563,84 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <p className="text-xs text-slate-500">Test/scan request page image (optional)</p>
+                  <p className="text-xs text-slate-500">Test/scan request file (image/pdf, optional)</p>
+                  {editingTestScanId && testScanRequestPaths.length > 0 && (
+                    <div className="mb-1 space-y-1">
+                      {testScanRequestPaths.map((path) => (
+                        <div key={`request-${path}`} className="flex items-center justify-between rounded-md border bg-white/70 px-2 py-1 text-xs">
+                          <span className="truncate pr-2">{path.split("/").pop() ?? path}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTestScanRequestPaths((current) => current.filter((item) => item !== path))
+                            }
+                            className="rounded border px-1 py-0.5 text-red-700"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,application/pdf"
                     multiple
                     onChange={(event) =>
                       setTestScanFile(Array.from(event.target.files ?? []))
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <p className="text-xs text-slate-500">Test/scan result image (optional)</p>
+                  <p className="text-xs text-slate-500">Test/scan result file (image/pdf, optional)</p>
+                  {editingTestScanId && testScanResultPaths.length > 0 && (
+                    <div className="mb-1 space-y-1">
+                      {testScanResultPaths.map((path) => (
+                        <div key={`result-${path}`} className="flex items-center justify-between rounded-md border bg-white/70 px-2 py-1 text-xs">
+                          <span className="truncate pr-2">{path.split("/").pop() ?? path}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTestScanResultPaths((current) => current.filter((item) => item !== path))
+                            }
+                            className="rounded border px-1 py-0.5 text-red-700"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,application/pdf"
                     multiple
                     onChange={(event) =>
                       setTestScanResultFile(Array.from(event.target.files ?? []))
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <p className="text-xs text-slate-500">Test/scan receipt image (optional)</p>
+                  <p className="text-xs text-slate-500">Test/scan receipt file (image/pdf, optional)</p>
+                  {editingTestScanId && testScanReceiptPaths.length > 0 && (
+                    <div className="mb-1 space-y-1">
+                      {testScanReceiptPaths.map((path) => (
+                        <div key={`receipt-${path}`} className="flex items-center justify-between rounded-md border bg-white/70 px-2 py-1 text-xs">
+                          <span className="truncate pr-2">{path.split("/").pop() ?? path}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTestScanReceiptPaths((current) => current.filter((item) => item !== path))
+                            }
+                            className="rounded border px-1 py-0.5 text-red-700"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,application/pdf"
                     multiple
                     onChange={(event) =>
                       setTestScanReceiptFile(Array.from(event.target.files ?? []))
@@ -1635,6 +1701,9 @@ export default function Home() {
                   setTestScanFile([]);
                   setTestScanResultFile([]);
                   setTestScanReceiptFile([]);
+                  setTestScanRequestPaths(parseStoragePaths(record.image_path));
+                  setTestScanResultPaths(parseStoragePaths(record.result_image_path));
+                  setTestScanReceiptPaths(parseStoragePaths(record.receipt_image_path));
                 }}
                 onDelete={(id) => handleDelete("tests_scans", id)}
               />
@@ -1644,11 +1713,11 @@ export default function Home() {
           {activeTab === "prescriptions" && (
             <section className="grid gap-4 lg:grid-cols-[340px_1fr]">
               <CollapsibleFormSection
-                title="prescription image"
+                title="prescription file"
                 isOpen={openFormsByTab.prescriptions || Boolean(editingPrescriptionId)}
                 onToggle={() => setFormOpen("prescriptions", !openFormsByTab.prescriptions)}
               >
-                <FormCard title={editingPrescriptionId ? "Edit prescription image" : "Add prescription image"}>
+                <FormCard title={editingPrescriptionId ? "Edit prescription file" : "Add prescription file"}>
                   <form
                   onSubmit={async (event) => {
                     event.preventDefault();
@@ -1662,7 +1731,7 @@ export default function Home() {
                       }
 
                       let nextImagePath = editingItem.image_path;
-                      let nextMedicineName = editingItem.medicine_name ?? "Prescription image";
+                      let nextMedicineName = editingItem.medicine_name ?? "Prescription file";
                       if (prescriptionFiles.length > 0) {
                         const uploadedPaths = await uploadFilesToStorage([prescriptionFiles[0]], "prescriptions");
                         if (!uploadedPaths) return;
@@ -1670,7 +1739,7 @@ export default function Home() {
                         nextMedicineName =
                           prescriptionFiles[0]?.name ||
                           uploadedPaths[0].split("/").filter(Boolean).pop() ||
-                          "Prescription image";
+                          "Prescription file";
                       }
 
                       const { error } = await supabase
@@ -1689,7 +1758,7 @@ export default function Home() {
                       if (error) return setErrorMessage(error.message);
                     } else {
                       if (prescriptionFiles.length === 0) {
-                        setErrorMessage("Please select one or more prescription images.");
+                        setErrorMessage("Please select one or more prescription files.");
                         return;
                       }
                       const uploadedPaths = await uploadFilesToStorage(prescriptionFiles, "prescriptions");
@@ -1697,7 +1766,7 @@ export default function Home() {
                       const payloadRows = uploadedPaths.map((imagePath, index) => {
                         const sourceFile = prescriptionFiles[index];
                         const derivedName =
-                          sourceFile?.name || imagePath.split("/").filter(Boolean).pop() || "Prescription image";
+                          sourceFile?.name || imagePath.split("/").filter(Boolean).pop() || "Prescription file";
                         return {
                           owner_user_id: user.id,
                           medicine_name: derivedName,
@@ -1712,7 +1781,7 @@ export default function Home() {
                       });
                       const { error } = await supabase.schema("bumplog").from("prescriptions").insert(payloadRows);
                       if (error) return setErrorMessage(error.message);
-                      setStatusMessage(`${payloadRows.length} prescription image(s) added.`);
+                      setStatusMessage(`${payloadRows.length} prescription file(s) added.`);
                     }
                     setPrescriptionForm({
                       appointmentId: "",
@@ -1759,7 +1828,7 @@ export default function Home() {
                   <input
                     required={!editingPrescriptionId}
                     type="file"
-                    accept="image/*"
+                    accept="image/*,application/pdf"
                     multiple
                     onChange={(event) =>
                       setPrescriptionFiles(Array.from(event.target.files ?? []))
@@ -1804,7 +1873,7 @@ export default function Home() {
                 title="Prescriptions"
                 items={prescriptions.map((item) => ({
                   id: item.id,
-                  title: item.medicine_name ?? "Prescription image",
+                  title: item.medicine_name ?? "Prescription file",
                   subtitle: `${item.prescribed_at ? new Date(item.prescribed_at).toLocaleString() : "No date/time"} • ${parseStoragePaths(item.image_path).length} file(s) • ${
                     item.appointment_id
                       ? appointmentTitleById.get(item.appointment_id) ?? "Linked appointment"
@@ -1899,6 +1968,7 @@ export default function Home() {
                   <input
                     required
                     type="file"
+                    accept="image/*,application/pdf"
                     multiple
                     onChange={(event) =>
                       setDocumentFiles(Array.from(event.target.files ?? []))

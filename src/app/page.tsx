@@ -62,6 +62,7 @@ type TestScan = {
   appointment_id: string | null;
   image_path: string | null;
   result_image_path: string | null;
+  receipt_image_path: string | null;
 };
 
 type Prescription = {
@@ -218,10 +219,11 @@ export default function Home() {
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [editingAppointmentId, setEditingAppointmentId] = useState<string | null>(null);
   const [editingTestScanId, setEditingTestScanId] = useState<string | null>(null);
-  const [testScanSignedUrls, setTestScanSignedUrls] = useState<Record<string, string>>({});
-  const [testScanResultSignedUrls, setTestScanResultSignedUrls] = useState<Record<string, string>>({});
-  const [prescriptionSignedUrls, setPrescriptionSignedUrls] = useState<Record<string, string>>({});
-  const [documentSignedUrls, setDocumentSignedUrls] = useState<Record<string, string>>({});
+  const [testScanSignedUrls, setTestScanSignedUrls] = useState<Record<string, string[]>>({});
+  const [testScanResultSignedUrls, setTestScanResultSignedUrls] = useState<Record<string, string[]>>({});
+  const [testScanReceiptSignedUrls, setTestScanReceiptSignedUrls] = useState<Record<string, string[]>>({});
+  const [prescriptionSignedUrls, setPrescriptionSignedUrls] = useState<Record<string, string[]>>({});
+  const [documentSignedUrls, setDocumentSignedUrls] = useState<Record<string, string[]>>({});
 
   const [appointmentForm, setAppointmentForm] = useState({
     title: "",
@@ -238,20 +240,21 @@ export default function Home() {
     status: "scheduled" as TestScanStatus,
     notes: "",
   });
-  const [testScanFile, setTestScanFile] = useState<File | null>(null);
-  const [testScanResultFile, setTestScanResultFile] = useState<File | null>(null);
+  const [testScanFile, setTestScanFile] = useState<File[]>([]);
+  const [testScanResultFile, setTestScanResultFile] = useState<File[]>([]);
+  const [testScanReceiptFile, setTestScanReceiptFile] = useState<File[]>([]);
   const [prescriptionForm, setPrescriptionForm] = useState({
     appointmentId: "",
     instructions: "",
   });
-  const [prescriptionFile, setPrescriptionFile] = useState<File | null>(null);
+  const [prescriptionFiles, setPrescriptionFiles] = useState<File[]>([]);
   const [documentForm, setDocumentForm] = useState({
     title: "",
     category: "",
     linkedType: "none" as LinkedRecordType,
     linkedId: "",
   });
-  const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [documentFiles, setDocumentFiles] = useState<File[]>([]);
   const [noteForm, setNoteForm] = useState({
     noteDate: getLocalToday(),
     symptoms: "",
@@ -353,7 +356,7 @@ export default function Home() {
           .order("starts_at", { ascending: true }),
         db
           .from("tests_scans")
-          .select("id, title, test_type, due_on, status, notes, appointment_id, image_path, result_image_path")
+          .select("id, title, test_type, due_on, status, notes, appointment_id, image_path, result_image_path, receipt_image_path")
           .eq("owner_user_id", user.id)
           .order("due_on", { ascending: true }),
         db
@@ -510,8 +513,9 @@ export default function Home() {
       status: "scheduled",
       notes: "",
     });
-    setTestScanFile(null);
-    setTestScanResultFile(null);
+    setTestScanFile([]);
+    setTestScanResultFile([]);
+    setTestScanReceiptFile([]);
     setEditingTestScanId(null);
   };
 
@@ -536,6 +540,19 @@ export default function Home() {
     return objectPath;
   };
 
+  const uploadFilesToStorage = async (
+    files: File[],
+    folder: "tests-scans" | "prescriptions" | "documents",
+  ): Promise<string[] | null> => {
+    const uploaded: string[] = [];
+    for (const file of files) {
+      const path = await uploadToStorage(file, folder);
+      if (!path) return null;
+      uploaded.push(path);
+    }
+    return uploaded;
+  };
+
   const extractStorageObjectPath = (value: string | null | undefined): string | null => {
     if (!value) return null;
     if (!value.startsWith("http://") && !value.startsWith("https://")) return value;
@@ -545,67 +562,96 @@ export default function Home() {
     return decodeURIComponent(value.slice(index + marker.length));
   };
 
+  const parseStoragePaths = (value: string | null | undefined): string[] => {
+    if (!value) return [];
+    const trimmed = value.trim();
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .map((item) => extractStorageObjectPath(typeof item === "string" ? item : ""))
+            .filter((item): item is string => Boolean(item));
+        }
+      } catch {
+        return [];
+      }
+    }
+    const path = extractStorageObjectPath(trimmed);
+    return path ? [path] : [];
+  };
+
+  const encodeStoragePaths = (paths: string[]): string | null => {
+    if (paths.length === 0) return null;
+    if (paths.length === 1) return paths[0];
+    return JSON.stringify(paths);
+  };
+
   useEffect(() => {
     const client = supabase;
     if (!client || !hasAppAccess) return;
 
     const resolveSignedUrls = async () => {
+      const createSignedUrls = async (paths: string[]) => {
+        const urls = await Promise.all(
+          paths.map(async (path) => {
+            const { data, error } = await client.storage
+              .from(storageBucket)
+              .createSignedUrl(path, 60 * 60);
+            return error || !data?.signedUrl ? "" : data.signedUrl;
+          }),
+        );
+        return urls.filter(Boolean);
+      };
+
       const testScanEntries = await Promise.all(
         testsScans.map(async (item) => {
-          const objectPath = extractStorageObjectPath(item.image_path);
-          if (!objectPath) return [item.id, ""] as const;
-          const { data, error } = await client.storage
-            .from(storageBucket)
-            .createSignedUrl(objectPath, 60 * 60);
-          if (error || !data?.signedUrl) return [item.id, ""] as const;
-          return [item.id, data.signedUrl] as const;
+          const urls = await createSignedUrls(parseStoragePaths(item.image_path));
+          return [item.id, urls] as const;
         }),
       );
 
       const testScanResultEntries = await Promise.all(
         testsScans.map(async (item) => {
-          const objectPath = extractStorageObjectPath(item.result_image_path);
-          if (!objectPath) return [item.id, ""] as const;
-          const { data, error } = await client.storage
-            .from(storageBucket)
-            .createSignedUrl(objectPath, 60 * 60);
-          if (error || !data?.signedUrl) return [item.id, ""] as const;
-          return [item.id, data.signedUrl] as const;
+          const urls = await createSignedUrls(parseStoragePaths(item.result_image_path));
+          return [item.id, urls] as const;
+        }),
+      );
+
+      const testScanReceiptEntries = await Promise.all(
+        testsScans.map(async (item) => {
+          const urls = await createSignedUrls(parseStoragePaths(item.receipt_image_path));
+          return [item.id, urls] as const;
         }),
       );
 
       const prescriptionEntries = await Promise.all(
         prescriptions.map(async (item) => {
-          const objectPath = extractStorageObjectPath(item.image_path);
-          if (!objectPath) return [item.id, ""] as const;
-          const { data, error } = await client.storage
-            .from(storageBucket)
-            .createSignedUrl(objectPath, 60 * 60);
-          if (error || !data?.signedUrl) return [item.id, ""] as const;
-          return [item.id, data.signedUrl] as const;
+          const urls = await createSignedUrls(parseStoragePaths(item.image_path));
+          return [item.id, urls] as const;
         }),
       );
 
       const documentEntries = await Promise.all(
         documents.map(async (item) => {
-          const objectPath = extractStorageObjectPath(item.storage_path);
-          if (!objectPath) return [item.id, ""] as const;
-          const { data, error } = await client.storage
-            .from(storageBucket)
-            .createSignedUrl(objectPath, 60 * 60);
-          if (error || !data?.signedUrl) return [item.id, ""] as const;
-          return [item.id, data.signedUrl] as const;
+          const urls = await createSignedUrls(parseStoragePaths(item.storage_path));
+          return [item.id, urls] as const;
         }),
       );
 
-      setTestScanSignedUrls(Object.fromEntries(testScanEntries.filter((entry) => entry[1])));
+      setTestScanSignedUrls(Object.fromEntries(testScanEntries.filter((entry) => entry[1].length > 0)));
       setTestScanResultSignedUrls(
-        Object.fromEntries(testScanResultEntries.filter((entry) => entry[1])),
+        Object.fromEntries(testScanResultEntries.filter((entry) => entry[1].length > 0)),
+      );
+      setTestScanReceiptSignedUrls(
+        Object.fromEntries(testScanReceiptEntries.filter((entry) => entry[1].length > 0)),
       );
       setPrescriptionSignedUrls(
-        Object.fromEntries(prescriptionEntries.filter((entry) => entry[1])),
+        Object.fromEntries(prescriptionEntries.filter((entry) => entry[1].length > 0)),
       );
-      setDocumentSignedUrls(Object.fromEntries(documentEntries.filter((entry) => entry[1])));
+      setDocumentSignedUrls(
+        Object.fromEntries(documentEntries.filter((entry) => entry[1].length > 0)),
+      );
     };
 
     resolveSignedUrls();
@@ -624,7 +670,7 @@ export default function Home() {
           .order("starts_at", { ascending: true }),
         db
           .from("tests_scans")
-          .select("id, title, test_type, due_on, status, notes, appointment_id, image_path, result_image_path")
+          .select("id, title, test_type, due_on, status, notes, appointment_id, image_path, result_image_path, receipt_image_path")
           .eq("owner_user_id", user.id)
           .order("due_on", { ascending: true }),
         db
@@ -698,6 +744,7 @@ export default function Home() {
     setHasAppAccess(true);
     setTestScanSignedUrls({});
     setTestScanResultSignedUrls({});
+    setTestScanReceiptSignedUrls({});
     setPrescriptionSignedUrls({});
     setDocumentSignedUrls({});
     setStatusMessage("Signed out.");
@@ -1129,17 +1176,23 @@ export default function Home() {
                     const editingItem = editingTestScanId
                       ? testsScans.find((item) => item.id === editingTestScanId) ?? null
                       : null;
-                    let imagePath = editingItem?.image_path ?? null;
-                    if (testScanFile) {
-                      const uploadedPath = await uploadToStorage(testScanFile, "tests-scans");
-                      if (!uploadedPath) return;
-                      imagePath = uploadedPath;
+                    let requestPaths = parseStoragePaths(editingItem?.image_path);
+                    if (testScanFile.length > 0) {
+                      const uploadedPaths = await uploadFilesToStorage(testScanFile, "tests-scans");
+                      if (!uploadedPaths) return;
+                      requestPaths = uploadedPaths;
                     }
-                    let resultImagePath = editingItem?.result_image_path ?? null;
-                    if (testScanResultFile) {
-                      const uploadedPath = await uploadToStorage(testScanResultFile, "tests-scans");
-                      if (!uploadedPath) return;
-                      resultImagePath = uploadedPath;
+                    let resultPaths = parseStoragePaths(editingItem?.result_image_path);
+                    if (testScanResultFile.length > 0) {
+                      const uploadedPaths = await uploadFilesToStorage(testScanResultFile, "tests-scans");
+                      if (!uploadedPaths) return;
+                      resultPaths = uploadedPaths;
+                    }
+                    let receiptPaths = parseStoragePaths(editingItem?.receipt_image_path);
+                    if (testScanReceiptFile.length > 0) {
+                      const uploadedPaths = await uploadFilesToStorage(testScanReceiptFile, "tests-scans");
+                      if (!uploadedPaths) return;
+                      receiptPaths = uploadedPaths;
                     }
                     const payload = {
                       owner_user_id: user.id,
@@ -1148,8 +1201,9 @@ export default function Home() {
                       test_type: testScanForm.testType || null,
                       due_on: testScanForm.dueOn ? new Date(testScanForm.dueOn).toISOString() : null,
                       status: testScanForm.status,
-                      image_path: imagePath,
-                      result_image_path: resultImagePath,
+                      image_path: encodeStoragePaths(requestPaths),
+                      result_image_path: encodeStoragePaths(resultPaths),
+                      receipt_image_path: encodeStoragePaths(receiptPaths),
                       notes: testScanForm.notes || null,
                     };
                     const { error } = editingTestScanId
@@ -1232,8 +1286,9 @@ export default function Home() {
                   <input
                     type="file"
                     accept="image/*"
+                    multiple
                     onChange={(event) =>
-                      setTestScanFile(event.target.files?.[0] ?? null)
+                      setTestScanFile(Array.from(event.target.files ?? []))
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
@@ -1241,8 +1296,19 @@ export default function Home() {
                   <input
                     type="file"
                     accept="image/*"
+                    multiple
                     onChange={(event) =>
-                      setTestScanResultFile(event.target.files?.[0] ?? null)
+                      setTestScanResultFile(Array.from(event.target.files ?? []))
+                    }
+                    className="w-full rounded-md border px-3 py-2"
+                  />
+                  <p className="text-xs text-slate-500">Test/scan receipt image (optional)</p>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(event) =>
+                      setTestScanReceiptFile(Array.from(event.target.files ?? []))
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
@@ -1267,10 +1333,20 @@ export default function Home() {
                   id: item.id,
                   title: item.title,
                   subtitle: `${item.status}${item.due_on ? ` • due ${new Date(item.due_on).toLocaleString()}` : ""}${item.test_type ? ` • ${item.test_type}` : ""}${item.appointment_id ? ` • ${appointmentTitleById.get(item.appointment_id) ?? "Linked appointment"}` : ""}`,
-                  linkUrl: testScanSignedUrls[item.id],
-                  linkLabel: "View request image",
-                  secondaryLinkUrl: testScanResultSignedUrls[item.id],
-                  secondaryLinkLabel: "View result image",
+                  links: [
+                    ...(testScanSignedUrls[item.id]?.map((url, index) => ({
+                      url,
+                      label: `Request ${index + 1}`,
+                    })) ?? []),
+                    ...(testScanResultSignedUrls[item.id]?.map((url, index) => ({
+                      url,
+                      label: `Result ${index + 1}`,
+                    })) ?? []),
+                    ...(testScanReceiptSignedUrls[item.id]?.map((url, index) => ({
+                      url,
+                      label: `Receipt ${index + 1}`,
+                    })) ?? []),
+                  ],
                 }))}
                 onEdit={(id) => {
                   const record = testsScans.find((item) => item.id === id);
@@ -1285,8 +1361,9 @@ export default function Home() {
                     status: record.status,
                     notes: record.notes ?? "",
                   });
-                  setTestScanFile(null);
-                  setTestScanResultFile(null);
+                  setTestScanFile([]);
+                  setTestScanResultFile([]);
+                  setTestScanReceiptFile([]);
                 }}
                 onDelete={(id) => handleDelete("tests_scans", id)}
               />
@@ -1306,29 +1383,33 @@ export default function Home() {
                     event.preventDefault();
                     if (!supabase || !user) return;
                     clearMessages();
-                    if (!prescriptionFile) {
-                      setErrorMessage("Please select a prescription image.");
+                    if (prescriptionFiles.length === 0) {
+                      setErrorMessage("Please select one or more prescription images.");
                       return;
                     }
-                    const imagePath = await uploadToStorage(prescriptionFile, "prescriptions");
-                    if (!imagePath) return;
-                    const derivedName =
-                      prescriptionFile.name || imagePath.split("/").filter(Boolean).pop() || "Prescription image";
-                    const { error } = await supabase.schema("bumplog").from("prescriptions").insert({
-                      owner_user_id: user.id,
-                      medicine_name: derivedName,
-                      image_path: imagePath,
-                      appointment_id: prescriptionForm.appointmentId,
-                      instructions: prescriptionForm.instructions || null,
-                      created_by: user.id,
+                    const uploadedPaths = await uploadFilesToStorage(prescriptionFiles, "prescriptions");
+                    if (!uploadedPaths) return;
+                    const payloadRows = uploadedPaths.map((imagePath, index) => {
+                      const sourceFile = prescriptionFiles[index];
+                      const derivedName =
+                        sourceFile?.name || imagePath.split("/").filter(Boolean).pop() || "Prescription image";
+                      return {
+                        owner_user_id: user.id,
+                        medicine_name: derivedName,
+                        image_path: imagePath,
+                        appointment_id: prescriptionForm.appointmentId,
+                        instructions: prescriptionForm.instructions || null,
+                        created_by: user.id,
+                      };
                     });
+                    const { error } = await supabase.schema("bumplog").from("prescriptions").insert(payloadRows);
                     if (error) return setErrorMessage(error.message);
                     setPrescriptionForm({
                       appointmentId: "",
                       instructions: "",
                     });
-                    setPrescriptionFile(null);
-                    setStatusMessage("Prescription image added.");
+                    setPrescriptionFiles([]);
+                    setStatusMessage(`${payloadRows.length} prescription image(s) added.`);
                     await reloadFamilyData();
                   }}
                   className="space-y-2"
@@ -1354,8 +1435,9 @@ export default function Home() {
                     required
                     type="file"
                     accept="image/*"
+                    multiple
                     onChange={(event) =>
-                      setPrescriptionFile(event.target.files?.[0] ?? null)
+                      setPrescriptionFiles(Array.from(event.target.files ?? []))
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
@@ -1381,13 +1463,15 @@ export default function Home() {
                 items={prescriptions.map((item) => ({
                   id: item.id,
                   title: item.medicine_name ?? "Prescription image",
-                  subtitle: `${item.image_path ?? "No image path"} • ${
+                  subtitle: `${parseStoragePaths(item.image_path).length} file(s) • ${
                     item.appointment_id
                       ? appointmentTitleById.get(item.appointment_id) ?? "Linked appointment"
                       : "No appointment"
                   }`,
-                  linkUrl: prescriptionSignedUrls[item.id],
-                  linkLabel: "View image",
+                  links: (prescriptionSignedUrls[item.id] ?? []).map((url, index) => ({
+                    url,
+                    label: `View file ${index + 1}`,
+                  })),
                 }))}
                 onDelete={(id) => handleDelete("prescriptions", id)}
               />
@@ -1407,21 +1491,24 @@ export default function Home() {
                     event.preventDefault();
                     if (!supabase || !user) return;
                     clearMessages();
-                    if (!documentFile) {
-                      setErrorMessage("Please select a document file.");
+                    if (documentFiles.length === 0) {
+                      setErrorMessage("Please select one or more document files.");
                       return;
                     }
-                    const storagePath = await uploadToStorage(documentFile, "documents");
-                    if (!storagePath) return;
-                    const { error } = await supabase.schema("bumplog").from("documents").insert({
+                    const uploadedPaths = await uploadFilesToStorage(documentFiles, "documents");
+                    if (!uploadedPaths) return;
+                    const payloadRows = uploadedPaths.map((storagePath, index) => ({
                       owner_user_id: user.id,
-                      title: documentForm.title,
+                      title: documentFiles.length > 1
+                        ? `${documentForm.title} (${index + 1})`
+                        : documentForm.title,
                       category: documentForm.category,
                       storage_path: storagePath,
                       linked_type: documentForm.linkedType,
                       linked_id: documentForm.linkedId || null,
                       uploaded_by: user.id,
-                    });
+                    }));
+                    const { error } = await supabase.schema("bumplog").from("documents").insert(payloadRows);
                     if (error) return setErrorMessage(error.message);
                     setDocumentForm({
                       title: "",
@@ -1429,8 +1516,8 @@ export default function Home() {
                       linkedType: "none",
                       linkedId: "",
                     });
-                    setDocumentFile(null);
-                    setStatusMessage("Document metadata added.");
+                    setDocumentFiles([]);
+                    setStatusMessage(`${payloadRows.length} document(s) added.`);
                     await reloadFamilyData();
                   }}
                   className="space-y-2"
@@ -1456,8 +1543,9 @@ export default function Home() {
                   <input
                     required
                     type="file"
+                    multiple
                     onChange={(event) =>
-                      setDocumentFile(event.target.files?.[0] ?? null)
+                      setDocumentFiles(Array.from(event.target.files ?? []))
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
@@ -1495,9 +1583,11 @@ export default function Home() {
                 items={documents.map((item) => ({
                   id: item.id,
                   title: item.title,
-                  subtitle: `${item.category} • ${item.storage_path}`,
-                  linkUrl: documentSignedUrls[item.id],
-                  linkLabel: "Open file",
+                  subtitle: `${item.category} • ${parseStoragePaths(item.storage_path).length} file(s)`,
+                  links: (documentSignedUrls[item.id] ?? []).map((url, index) => ({
+                    url,
+                    label: `Open file ${index + 1}`,
+                  })),
                 }))}
                 onDelete={(id) => handleDelete("documents", id)}
               />
@@ -1919,6 +2009,7 @@ function ListCard({
     linkLabel?: string;
     secondaryLinkUrl?: string;
     secondaryLinkLabel?: string;
+    links?: Array<{ url: string; label: string }>;
   }>;
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
@@ -1952,6 +2043,21 @@ function ListCard({
                 >
                   {item.secondaryLinkLabel ?? "Open"}
                 </a>
+              )}
+              {item.links && item.links.length > 0 && (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {item.links.map((link, index) => (
+                    <a
+                      key={`${item.id}-link-${index}`}
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block text-xs text-blue-700 underline"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
               )}
             </div>
             {(onEdit || onDelete) && (

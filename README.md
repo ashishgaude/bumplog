@@ -38,6 +38,7 @@ A personal pregnancy tracker built with Vite + React + Supabase.
    - [20261216225000_add_tests_scan_optional_appointment_link.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261216225000_add_tests_scan_optional_appointment_link.sql)
    - [20261216230000_enable_test_scan_due_time.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261216230000_enable_test_scan_due_time.sql)
    - [20261216230500_enable_expense_spent_time.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261216230500_enable_expense_spent_time.sql)
+   - [20261217082000_add_test_scan_receipt_image_upload.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261217082000_add_test_scan_receipt_image_upload.sql)
 
    [schema.sql](/Users/ashish/my-projects/bumplog/supabase/schema.sql) is kept as a reference snapshot only.
 
@@ -53,13 +54,14 @@ The app now uses username/password sign-in:
 - username `ashish` maps to email `ashish@bumplog.local` (or your configured domain)
 - you can also enter a full email directly as username
 - only users allowlisted in `bumplog.app_users` with `is_active=true` can access app data
-- prescriptions are uploaded to Supabase Storage and linked to an appointment
-- tests/scans can optionally include uploaded request and result image pages
+- prescriptions support selecting multiple images per submission (stored in Supabase Storage and linked to an appointment)
+- tests/scans can optionally include multiple uploaded request and result image pages
+- tests/scans can optionally include multiple uploaded receipt image pages
 - tests/scans can optionally be linked to an appointment
 - tests/scans due schedule now supports date + time
 - expenses now support date + time
 - expenses can optionally be linked to an appointment or test/scan
-- uploaded files are stored in a private bucket and opened with signed URLs
+- uploaded files are stored in a private bucket and opened with signed URLs (multiple links render when a record has multiple files)
 - the app now uses a single-user ownership model (`owner_user_id`), with no family tables in active schema after the latest migration
 - reminders and monthly budgets have been removed from both UI and database
 - timeline is auto-generated from appointments, tests/scans, prescriptions, documents, notes, and expenses (no manual timeline table/entries)

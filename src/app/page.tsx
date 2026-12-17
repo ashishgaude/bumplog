@@ -5,6 +5,7 @@ import type { FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
+  Check,
   ChevronDown,
   ChevronRight,
   Clock3,
@@ -15,10 +16,12 @@ import {
   LogOut,
   Menu,
   NotebookPen,
+  Plus,
   Pill,
   Trash2,
   type LucideIcon,
   Wallet,
+  X,
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { TimelineView, type TimelineItem } from "../components/timeline/TimelineView";
@@ -96,6 +99,14 @@ type Expense = {
   amount: string;
   category: ExpenseCategory;
   note: string | null;
+};
+
+type AppointmentQuestion = {
+  id: string;
+  appointment_id: string;
+  question_text: string;
+  answer_text: string | null;
+  created_at: string;
 };
 
 type AppUser = {
@@ -216,6 +227,7 @@ export default function Home() {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [notes, setNotes] = useState<NoteItem[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [appointmentQuestions, setAppointmentQuestions] = useState<AppointmentQuestion[]>([]);
 
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -281,6 +293,10 @@ export default function Home() {
     linkedType: "none" as ExpenseLinkedType,
     linkedId: "",
   });
+  const [questionDraftByAppointment, setQuestionDraftByAppointment] = useState<Record<string, string>>({});
+  const [answerDraftByQuestion, setAnswerDraftByQuestion] = useState<Record<string, string>>({});
+  const [questionInputOpenByAppointment, setQuestionInputOpenByAppointment] = useState<Record<string, boolean>>({});
+  const [answerInputOpenByQuestion, setAnswerInputOpenByQuestion] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!supabase) {
@@ -361,6 +377,7 @@ export default function Home() {
         documentsRes,
         notesRes,
         expensesRes,
+        appointmentQuestionsRes,
       ] = await Promise.all([
         db
           .from("appointments")
@@ -392,6 +409,11 @@ export default function Home() {
           .select("id, spent_on, amount, category, note")
           .eq("owner_user_id", user.id)
           .order("spent_on", { ascending: false }),
+        db
+          .from("appointment_questions")
+          .select("id, appointment_id, question_text, answer_text, created_at")
+          .eq("owner_user_id", user.id)
+          .order("created_at", { ascending: true }),
       ]);
 
       const error =
@@ -400,7 +422,8 @@ export default function Home() {
         prescriptionsRes.error ??
         documentsRes.error ??
         notesRes.error ??
-        expensesRes.error;
+        expensesRes.error ??
+        appointmentQuestionsRes.error;
 
       if (error) {
         setErrorMessage(error.message);
@@ -411,6 +434,7 @@ export default function Home() {
         setDocuments((documentsRes.data ?? []) as DocumentItem[]);
         setNotes((notesRes.data ?? []) as NoteItem[]);
         setExpenses((expensesRes.data ?? []) as Expense[]);
+        setAppointmentQuestions((appointmentQuestionsRes.data ?? []) as AppointmentQuestion[]);
       }
 
       setLoadingData(false);
@@ -433,6 +457,14 @@ export default function Home() {
   const appointmentTitleById = useMemo(() => {
     return new Map(appointments.map((item) => [item.id, item.title]));
   }, [appointments]);
+
+  const appointmentQuestionsByAppointmentId = useMemo(() => {
+    return appointmentQuestions.reduce<Record<string, AppointmentQuestion[]>>((accumulator, item) => {
+      accumulator[item.appointment_id] = accumulator[item.appointment_id] ?? [];
+      accumulator[item.appointment_id].push(item);
+      return accumulator;
+    }, {});
+  }, [appointmentQuestions]);
 
   const autoTimelineItems = useMemo<AutoTimelineItem[]>(() => {
     const items: AutoTimelineItem[] = [];
@@ -678,7 +710,7 @@ export default function Home() {
     if (!supabase || !user || !hasAppAccess) return;
     clearMessages();
     const db = supabase.schema("bumplog");
-    const [appointmentsRes, testsScansRes, prescriptionsRes, documentsRes, notesRes, expensesRes] =
+    const [appointmentsRes, testsScansRes, prescriptionsRes, documentsRes, notesRes, expensesRes, appointmentQuestionsRes] =
       await Promise.all([
         db
           .from("appointments")
@@ -710,6 +742,11 @@ export default function Home() {
           .select("id, spent_on, amount, category, note")
           .eq("owner_user_id", user.id)
           .order("spent_on", { ascending: false }),
+        db
+          .from("appointment_questions")
+          .select("id, appointment_id, question_text, answer_text, created_at")
+          .eq("owner_user_id", user.id)
+          .order("created_at", { ascending: true }),
       ]);
 
     const error =
@@ -718,7 +755,8 @@ export default function Home() {
       prescriptionsRes.error ??
       documentsRes.error ??
       notesRes.error ??
-      expensesRes.error;
+      expensesRes.error ??
+      appointmentQuestionsRes.error;
     if (error) {
       setErrorMessage(error.message);
       return;
@@ -730,6 +768,7 @@ export default function Home() {
     setDocuments((documentsRes.data ?? []) as DocumentItem[]);
     setNotes((notesRes.data ?? []) as NoteItem[]);
     setExpenses((expensesRes.data ?? []) as Expense[]);
+    setAppointmentQuestions((appointmentQuestionsRes.data ?? []) as AppointmentQuestion[]);
   };
 
   const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -765,6 +804,54 @@ export default function Home() {
     setPrescriptionSignedUrls({});
     setDocumentSignedUrls({});
     setStatusMessage("Signed out.");
+  };
+
+  const handleAddAppointmentQuestion = async (appointmentId: string) => {
+    if (!supabase || !user) return;
+    clearMessages();
+    const questionText = questionDraftByAppointment[appointmentId]?.trim() ?? "";
+    if (!questionText) {
+      setErrorMessage("Please enter a question.");
+      return;
+    }
+
+    const { error } = await supabase.schema("bumplog").from("appointment_questions").insert({
+      owner_user_id: user.id,
+      appointment_id: appointmentId,
+      question_text: questionText,
+      answer_text: null,
+      created_by: user.id,
+    });
+    if (error) {
+      setErrorMessage(error.message);
+      return;
+    }
+
+    setQuestionDraftByAppointment((current) => ({ ...current, [appointmentId]: "" }));
+    setQuestionInputOpenByAppointment((current) => ({ ...current, [appointmentId]: false }));
+    setStatusMessage("Question added.");
+    await reloadFamilyData();
+  };
+
+  const handleSaveAppointmentAnswer = async (question: AppointmentQuestion) => {
+    if (!supabase) return;
+    clearMessages();
+    const answerText = (answerDraftByQuestion[question.id] ?? question.answer_text ?? "").trim();
+
+    const { error } = await supabase
+      .schema("bumplog")
+      .from("appointment_questions")
+      .update({ answer_text: answerText || null })
+      .eq("id", question.id);
+    if (error) {
+      setErrorMessage(error.message);
+      return;
+    }
+
+    setStatusMessage("Answer saved.");
+    setAnswerInputOpenByQuestion((current) => ({ ...current, [question.id]: false }));
+    setAnswerDraftByQuestion((current) => ({ ...current, [question.id]: answerText }));
+    await reloadFamilyData();
   };
 
   const handleDelete = async (table: string, id: string) => {
@@ -1156,6 +1243,123 @@ export default function Home() {
                             {item.status}
                           </span>
                           {item.doctor_name && <span>{`Dr. ${item.doctor_name}`}</span>}
+                        </div>
+                        <div className="mt-3 space-y-2 rounded-lg border border-[#e4ded2] bg-white/70 p-2">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                              Visit questions
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQuestionInputOpenByAppointment((current) => ({
+                                  ...current,
+                                  [item.id]: !current[item.id],
+                                }))
+                              }
+                              className="rounded-full border border-[#d7d0c3] bg-[#fbf8f2] p-1 text-slate-700 hover:bg-[#f1ece2]"
+                              aria-label="Add question"
+                              title="Add question"
+                            >
+                              {questionInputOpenByAppointment[item.id] ? (
+                                <X className="h-4 w-4" />
+                              ) : (
+                                <Plus className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                          {(appointmentQuestionsByAppointmentId[item.id] ?? []).length === 0 && (
+                            <p className="text-xs text-slate-500">No questions yet.</p>
+                          )}
+                          {(appointmentQuestionsByAppointmentId[item.id] ?? []).map((question) => (
+                            <div key={question.id} className="rounded-md border bg-[#fbf8f2] p-2">
+                              <p className="text-sm font-medium text-slate-700">{question.question_text}</p>
+                              {!answerInputOpenByQuestion[question.id] ? (
+                                <div className="mt-2 flex flex-wrap items-center gap-2">
+                                  <p className="text-sm text-slate-600">
+                                    {question.answer_text?.trim() || "No answer yet"}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setAnswerInputOpenByQuestion((current) => ({
+                                        ...current,
+                                        [question.id]: true,
+                                      }));
+                                      setAnswerDraftByQuestion((current) => ({
+                                        ...current,
+                                        [question.id]: current[question.id] ?? question.answer_text ?? "",
+                                      }));
+                                    }}
+                                    className="rounded-full border border-[#d7d0c3] bg-white p-1 text-slate-700 hover:bg-[#f1ece2]"
+                                    aria-label={question.answer_text ? "Edit answer" : "Add answer"}
+                                    title={question.answer_text ? "Edit answer" : "Add answer"}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="mt-2 flex flex-wrap items-center gap-2">
+                                  <input
+                                    value={answerDraftByQuestion[question.id] ?? ""}
+                                    onChange={(event) =>
+                                      setAnswerDraftByQuestion((current) => ({
+                                        ...current,
+                                        [question.id]: event.target.value,
+                                      }))
+                                    }
+                                    placeholder="Add answer later"
+                                    className="min-w-[220px] flex-1 rounded-md border px-2 py-1 text-sm"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSaveAppointmentAnswer(question)}
+                                    className="rounded-full border border-[#211d1a] bg-[#211d1a] p-1 text-[#f8f6f1] hover:bg-[#342d28]"
+                                    aria-label="Save answer"
+                                    title="Save answer"
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAnswerInputOpenByQuestion((current) => ({
+                                        ...current,
+                                        [question.id]: false,
+                                      }))
+                                    }
+                                    className="rounded-full border border-[#d7d0c3] bg-white p-1 text-slate-700 hover:bg-[#f1ece2]"
+                                    aria-label="Cancel answer editing"
+                                    title="Cancel"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                          {questionInputOpenByAppointment[item.id] && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                value={questionDraftByAppointment[item.id] ?? ""}
+                                onChange={(event) =>
+                                  setQuestionDraftByAppointment((current) => ({
+                                    ...current,
+                                    [item.id]: event.target.value,
+                                  }))
+                                }
+                                placeholder="Add a question for this visit"
+                                className="min-w-[220px] flex-1 rounded-md border px-2 py-1 text-sm"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleAddAppointmentQuestion(item.id)}
+                                className="rounded-md border border-[#211d1a] bg-[#211d1a] px-2 py-1 text-xs text-[#f8f6f1] hover:bg-[#342d28]"
+                              >
+                                Save
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="flex gap-2">

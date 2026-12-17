@@ -39,6 +39,7 @@ A personal pregnancy tracker built with Vite + React + Supabase.
    - [20261216230000_enable_test_scan_due_time.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261216230000_enable_test_scan_due_time.sql)
    - [20261216230500_enable_expense_spent_time.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261216230500_enable_expense_spent_time.sql)
    - [20261217082000_add_test_scan_receipt_image_upload.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261217082000_add_test_scan_receipt_image_upload.sql)
+   - [20261217090000_add_appointment_questions.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261217090000_add_appointment_questions.sql)
 
    [schema.sql](/Users/ashish/my-projects/bumplog/supabase/schema.sql) is kept as a reference snapshot only.
 
@@ -58,6 +59,7 @@ The app now uses username/password sign-in:
 - tests/scans can optionally include multiple uploaded request and result image pages
 - tests/scans can optionally include multiple uploaded receipt image pages
 - tests/scans can optionally be linked to an appointment
+- appointments support attaching a question list and storing answers later
 - tests/scans due schedule now supports date + time
 - expenses now support date + time
 - expenses can optionally be linked to an appointment or test/scan

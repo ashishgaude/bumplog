@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="BumpLog logo">
+  <defs>
+    <linearGradient id="iconBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FFF6F7" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF927A" />
+      <stop offset="50%" stop-color="#FF6B8B" />
+      <stop offset="100%" stop-color="#FF527B" />
+    </linearGradient>
+    <linearGradient id="iconBorder" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFEAEA" />
+      <stop offset="100%" stop-color="#FFD3DA" />
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#FF6B8B" flood-opacity="0.12" />
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#1E2230" flood-opacity="0.03" />
+    </filter>
+  </defs>
+
+  <rect x="86" y="86" width="340" height="340" rx="96" ry="96" fill="url(#iconBg)" filter="url(#softShadow)" />
+  <rect x="87.5" y="87.5" width="337" height="337" rx="94.5" ry="94.5" fill="none" stroke="url(#iconBorder)" stroke-width="3" />
+
+  <g transform="translate(176, 150)">
+    <path
+      d="M 28,212
+         L 28,44
+         C 28,26 43.5,12 64,12
+         C 97,12 119,34 119,62
+         C 119,87 93,101 66,103
+         C 47,104 39,102 39,106
+         C 39,110 50,114 63,121
+         C 101,137 123,166 123,193
+         C 123,220 93,232 62,232
+         L 28,232"
+      fill="none"
+      stroke="url(#accent)"
+      stroke-width="14"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <path
+      d="M 72,43
+         C 64,32 51.5,32 51.5,45
+         C 51.5,58 72,73 72,73
+         C 72,73 92.5,58 92.5,45
+         C 92.5,32 80,32 72,43 Z"
+      fill="none"
+      stroke="url(#accent)"
+      stroke-width="10"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <circle cx="112" cy="193" r="10" fill="url(#accent)" />
+  </g>
+</svg>

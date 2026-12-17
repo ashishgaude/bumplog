@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
+  Pencil,
   FileText,
   FlaskConical,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
   Menu,
   NotebookPen,
   Pill,
+  Trash2,
   type LucideIcon,
   Wallet,
 } from "lucide-react";
@@ -149,9 +151,7 @@ const tabMeta: Record<Tab, { label: string; icon: LucideIcon }> = {
 };
 const usernameDomain = import.meta.env.VITE_AUTH_USERNAME_DOMAIN ?? "bumplog.local";
 const storageBucket = import.meta.env.VITE_SUPABASE_STORAGE_BUCKET ?? "bumplog-files";
-const appLogoUrl = `${import.meta.env.BASE_URL}bumplog-logo-mother-line.svg`;
-const dreamyGradientBackgroundUrl = `${import.meta.env.BASE_URL}bg-dreamy-gradient.svg`;
-const maternityOrnamentsBackgroundUrl = `${import.meta.env.BASE_URL}bg-maternity-ornaments.svg`;
+const appLogoUrl = `${import.meta.env.BASE_URL}bumplog-logo-app.svg`;
 
 function toDateTimeInputValue(date: Date) {
   const tzOffset = date.getTimezoneOffset() * 60000;
@@ -188,6 +188,19 @@ function emailToUsername(email: string | null | undefined) {
   }
   return email;
 }
+
+const appointmentStatusToneClasses: Record<AppointmentStatus, string> = {
+  scheduled: "bg-amber-50 text-amber-800 border-amber-200",
+  completed: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  cancelled: "bg-rose-50 text-rose-800 border-rose-200",
+};
+
+const testScanStatusToneClasses: Record<TestScanStatus, string> = {
+  scheduled: "bg-amber-50 text-amber-800 border-amber-200",
+  completed: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  cancelled: "bg-rose-50 text-rose-800 border-rose-200",
+  pending_report: "bg-violet-50 text-violet-800 border-violet-200",
+};
 
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
@@ -428,7 +441,9 @@ export default function Home() {
       items.push({
         id: `appointment-${item.id}`,
         title: `Appointment: ${item.title}`,
-        subtitle: `${item.status}${item.doctor_name ? ` • Dr. ${item.doctor_name}` : ""}`,
+        statusLabel: item.status,
+        statusClassName: appointmentStatusToneClasses[item.status],
+        subtitle: item.doctor_name ? `Dr. ${item.doctor_name}` : "No doctor name",
         date: item.starts_at,
         type: "appointment",
       });
@@ -439,7 +454,9 @@ export default function Home() {
       items.push({
         id: `test-scan-${item.id}`,
         title: `Test/Scan: ${item.title}`,
-        subtitle: item.status,
+        statusLabel: item.status,
+        statusClassName: testScanStatusToneClasses[item.status],
+        subtitle: item.test_type ?? "No test type",
         date: item.due_on,
         type: "test_scan",
       });
@@ -812,7 +829,7 @@ export default function Home() {
           Pregnancy tracker for appointments, tests, prescriptions, docs, notes,
           timeline, and expenses.
         </p>
-        <form onSubmit={handleAuthSubmit} className="mt-6 space-y-3 rounded-xl border bg-white/80 p-4">
+        <form onSubmit={handleAuthSubmit} className="mt-6 space-y-3 rounded-xl border border-[#d7d0c3] bg-[#fbf8f2]/95 p-4">
           <label className="block text-sm font-medium">Username</label>
           <input
             type="text"
@@ -834,7 +851,7 @@ export default function Home() {
             placeholder="••••••••"
             autoComplete="current-password"
           />
-          <button type="submit" className="w-full rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
+          <button type="submit" className="w-full rounded-md border border-[#211d1a] bg-[#211d1a] px-4 py-2 text-[#f8f6f1] hover:bg-[#342d28]">
             Sign in
           </button>
           <p className="text-xs text-slate-500">
@@ -885,25 +902,32 @@ export default function Home() {
   return (
     <main className="relative isolate mx-auto min-h-screen w-full max-w-7xl px-4 py-6 pb-32 sm:px-8 lg:pb-6">
       <BackgroundGraphics />
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <header className="relative mb-6 overflow-hidden rounded-[24px] border border-[#3a322d] bg-[#211d1a] px-5 py-5 text-[#f5efe6] shadow-lg">
+        <div className="pointer-events-none absolute inset-0 bg-black/20" />
+        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute bottom-[-52px] right-[22%] h-56 w-56 rounded-full border border-white/10" />
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <img src={appLogoUrl} alt="BumpLog logo" className="h-12 w-12 rounded-xl border bg-white p-1" />
+          <img src={appLogoUrl} alt="BumpLog logo" className="h-12 w-12 rounded-xl border border-white/20 bg-white/90 p-1" />
           <div>
-          <h1 className="brand-title text-2xl font-semibold sm:text-3xl">BumpLog</h1>
-          <p className="text-sm text-slate-600">Signed in as {emailToUsername(user.email)}</p>
+          <h1 className="brand-title text-2xl font-semibold text-[#f8f2ea] sm:text-3xl">BumpLog</h1>
+          <p className="text-sm text-[#d3c8b9]">Signed in as {emailToUsername(user.email)}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button onClick={handleSignOut} className="rounded-md border px-4 py-2 text-sm">
+          <button onClick={handleSignOut} className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm text-[#f8f2ea] hover:bg-white/15">
             <span className="inline-flex items-center gap-1">
               <LogOut className="h-4 w-4" />
               Sign out
             </span>
           </button>
         </div>
+        </div>
       </header>
 
-      <p className="mb-6 text-sm text-slate-600">Personal mode is enabled.</p>
+      <p className="mb-6 inline-flex rounded-full border border-[#cdc4b4] bg-[#fbf8f2] px-3 py-1 text-sm text-slate-600">
+        Personal mode is enabled.
+      </p>
 
       {statusMessage && <p className="mb-3 text-sm text-emerald-700">{statusMessage}</p>}
       {errorMessage && <p className="mb-3 text-sm text-red-700">{errorMessage}</p>}
@@ -922,8 +946,8 @@ export default function Home() {
                       onClick={() => setActiveTab(tab)}
                       className={`rounded-lg px-3 py-2 text-sm text-left ${
                         activeTab === tab
-                          ? "border border-rose-200 bg-rose-100 text-rose-800"
-                          : "border bg-white text-slate-700 hover:bg-slate-50"
+                          ? "border border-[#3a322d] bg-[#211d1a] text-[#f5efe6]"
+                          : "border border-[#d7d0c3] bg-[#fbf8f2] text-slate-700 hover:bg-[#f1ece2]"
                       }`}
                     >
                       <span className="flex items-center gap-2">
@@ -948,7 +972,7 @@ export default function Home() {
                 <DashboardCard title="Notes" value={notes.length} />
                 <DashboardCard title="Expenses this month" value={`₹${currentMonthSpent.toFixed(2)}`} />
               </div>
-              <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <article className="rounded-2xl border border-[#d7d0c3] bg-[#fbf8f2] p-4 shadow-sm">
                 <h3 className="text-sm font-semibold text-slate-700">Quick add</h3>
                 <p className="mt-1 text-xs text-slate-500">
                   Add a new entry directly by jumping to the right tab.
@@ -956,37 +980,37 @@ export default function Home() {
                 <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   <button
                     onClick={() => jumpToAddTab("appointments")}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                    className="rounded-xl border border-[#d7d0c3] bg-[#f1ece2] px-3 py-2 text-sm text-left hover:bg-[#e8e1d3]"
                   >
                     + Add appointment
                   </button>
                   <button
                     onClick={() => jumpToAddTab("tests_scans")}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                    className="rounded-xl border border-[#d7d0c3] bg-[#f1ece2] px-3 py-2 text-sm text-left hover:bg-[#e8e1d3]"
                   >
                     + Add test/scan
                   </button>
                   <button
                     onClick={() => jumpToAddTab("prescriptions")}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                    className="rounded-xl border border-[#d7d0c3] bg-[#f1ece2] px-3 py-2 text-sm text-left hover:bg-[#e8e1d3]"
                   >
                     + Add prescription image
                   </button>
                   <button
                     onClick={() => jumpToAddTab("documents")}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                    className="rounded-xl border border-[#d7d0c3] bg-[#f1ece2] px-3 py-2 text-sm text-left hover:bg-[#e8e1d3]"
                   >
                     + Add document
                   </button>
                   <button
                     onClick={() => jumpToAddTab("notes")}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                    className="rounded-xl border border-[#d7d0c3] bg-[#f1ece2] px-3 py-2 text-sm text-left hover:bg-[#e8e1d3]"
                   >
                     + Add note
                   </button>
                   <button
                     onClick={() => jumpToAddTab("expenses")}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-left hover:bg-slate-100"
+                    className="rounded-xl border border-[#d7d0c3] bg-[#f1ece2] px-3 py-2 text-sm text-left hover:bg-[#e8e1d3]"
                   >
                     + Add expense
                   </button>
@@ -1073,6 +1097,7 @@ export default function Home() {
                         status: event.target.value as AppointmentStatus,
                       }))
                     }
+                    className={appointmentStatusToneClasses[appointmentForm.status]}
                   >
                     <option value="scheduled">scheduled</option>
                     <option value="completed">completed</option>
@@ -1086,7 +1111,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
+                  <button type="submit" className="rounded-md border border-[#211d1a] bg-[#211d1a] px-4 py-2 text-[#f8f6f1] hover:bg-[#342d28]">
                     {editingAppointmentId ? "Update" : "Save"}
                   </button>
                   {editingAppointmentId && (
@@ -1110,7 +1135,7 @@ export default function Home() {
                   </form>
                 </FormCard>
               </CollapsibleFormSection>
-              <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <article className="rounded-2xl border border-[#d7d0c3] bg-[#fbf8f2] p-4 shadow-sm">
                 <h3 className="mb-3 text-lg font-semibold">Appointments</h3>
                 <ul className="space-y-2">
                   {appointments.length === 0 && (
@@ -1123,11 +1148,15 @@ export default function Home() {
                     >
                       <div>
                         <p className="font-medium">{item.title}</p>
-                        <p className="text-sm text-slate-600">
-                          {`${new Date(item.starts_at).toLocaleString()} • ${item.status}${
-                            item.doctor_name ? ` • Dr. ${item.doctor_name}` : ""
-                          }`}
-                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                          <span className="text-slate-600">{new Date(item.starts_at).toLocaleString()}</span>
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${appointmentStatusToneClasses[item.status]}`}
+                          >
+                            {item.status}
+                          </span>
+                          {item.doctor_name && <span>{`Dr. ${item.doctor_name}`}</span>}
+                        </div>
                       </div>
                       <div className="flex gap-2">
                         <button
@@ -1142,15 +1171,19 @@ export default function Home() {
                               notes: item.notes ?? "",
                             });
                           }}
-                          className="rounded border px-2 py-1 text-xs"
+                          aria-label="Edit appointment"
+                          title="Edit appointment"
+                          className="rounded border px-2 py-1 text-slate-700"
                         >
-                          Edit
+                          <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => handleDelete("appointments", item.id)}
-                          className="rounded border px-2 py-1 text-xs text-red-700"
+                          aria-label="Delete appointment"
+                          title="Delete appointment"
+                          className="rounded border px-2 py-1 text-red-700"
                         >
-                          Delete
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </li>
@@ -1268,6 +1301,7 @@ export default function Home() {
                         status: event.target.value as TestScanStatus,
                       }))
                     }
+                    className={testScanStatusToneClasses[testScanForm.status]}
                   >
                     <option value="scheduled">scheduled</option>
                     <option value="completed">completed</option>
@@ -1312,7 +1346,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
+                  <button type="submit" className="rounded-md border border-[#211d1a] bg-[#211d1a] px-4 py-2 text-[#f8f6f1] hover:bg-[#342d28]">
                     {editingTestScanId ? "Update" : "Save"}
                   </button>
                   {editingTestScanId && (
@@ -1332,7 +1366,9 @@ export default function Home() {
                 items={testsScans.map((item) => ({
                   id: item.id,
                   title: item.title,
-                  subtitle: `${item.status}${item.due_on ? ` • due ${new Date(item.due_on).toLocaleString()}` : ""}${item.test_type ? ` • ${item.test_type}` : ""}${item.appointment_id ? ` • ${appointmentTitleById.get(item.appointment_id) ?? "Linked appointment"}` : ""}`,
+                  statusLabel: item.status,
+                  statusClassName: testScanStatusToneClasses[item.status],
+                  subtitle: `${item.due_on ? `due ${new Date(item.due_on).toLocaleString()}` : ""}${item.test_type ? `${item.due_on ? " • " : ""}${item.test_type}` : ""}${item.appointment_id ? `${item.due_on || item.test_type ? " • " : ""}${appointmentTitleById.get(item.appointment_id) ?? "Linked appointment"}` : ""}` || "No schedule details",
                   links: [
                     ...(testScanSignedUrls[item.id]?.map((url, index) => ({
                       url,
@@ -1452,7 +1488,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
+                  <button type="submit" className="rounded-md border border-[#211d1a] bg-[#211d1a] px-4 py-2 text-[#f8f6f1] hover:bg-[#342d28]">
                     Save
                   </button>
                   </form>
@@ -1572,7 +1608,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
+                  <button type="submit" className="rounded-md border border-[#211d1a] bg-[#211d1a] px-4 py-2 text-[#f8f6f1] hover:bg-[#342d28]">
                     Save
                   </button>
                   </form>
@@ -1656,7 +1692,7 @@ export default function Home() {
                     }
                     className="w-full rounded-md border px-3 py-2"
                   />
-                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
+                  <button type="submit" className="rounded-md border border-[#211d1a] bg-[#211d1a] px-4 py-2 text-[#f8f6f1] hover:bg-[#342d28]">
                     Save
                   </button>
                   </form>
@@ -1808,7 +1844,7 @@ export default function Home() {
                       ))}
                     </CustomSelect>
                   )}
-                  <button type="submit" className="rounded-md border border-rose-200 bg-rose-300 px-4 py-2 text-rose-900 hover:bg-rose-400">
+                  <button type="submit" className="rounded-md border border-[#211d1a] bg-[#211d1a] px-4 py-2 text-[#f8f6f1] hover:bg-[#342d28]">
                     Save
                   </button>
                   </form>
@@ -1845,8 +1881,8 @@ export default function Home() {
                         }}
                         className={`rounded-md px-2 py-2 text-xs ${
                           activeTab === tab
-                            ? "border border-rose-200 bg-rose-100 text-rose-800"
-                            : "border bg-white text-slate-700"
+                          ? "border border-[#3a322d] bg-[#211d1a] text-[#f5efe6]"
+                          : "border border-[#d7d0c3] bg-[#fbf8f2] text-slate-700"
                         }`}
                       >
                         <span className="flex items-center justify-center gap-1">
@@ -1871,8 +1907,8 @@ export default function Home() {
                   }}
                   className={`rounded-md px-2 py-2 text-[11px] leading-tight ${
                     activeTab === tab
-                      ? "border border-rose-200 bg-rose-100 text-rose-800"
-                      : "border bg-white text-slate-700"
+                      ? "border border-[#3a322d] bg-[#211d1a] text-[#f5efe6]"
+                      : "border border-[#d7d0c3] bg-[#fbf8f2] text-slate-700"
                   }`}
                 >
                   <span className="flex flex-col items-center gap-0.5">
@@ -1886,8 +1922,8 @@ export default function Home() {
               onClick={() => setIsMobileMenuOpen((current) => !current)}
               className={`rounded-md px-2 py-2 text-[11px] leading-tight ${
                 isMobileMenuOpen || !mobilePrimaryTabs.includes(activeTab)
-                  ? "border border-rose-200 bg-rose-100 text-rose-800"
-                  : "border bg-white text-slate-700"
+                  ? "border border-[#3a322d] bg-[#211d1a] text-[#f5efe6]"
+                  : "border border-[#d7d0c3] bg-[#fbf8f2] text-slate-700"
               }`}
             >
               <span className="flex flex-col items-center gap-0.5">
@@ -1905,43 +1941,27 @@ export default function Home() {
 function BackgroundGraphics() {
   return (
     <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <img
-        src={dreamyGradientBackgroundUrl}
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover opacity-65"
-      />
-      <img
-        src={maternityOrnamentsBackgroundUrl}
-        alt=""
-        aria-hidden="true"
-        className="absolute -right-10 top-4 h-[72%] w-[72%] object-contain opacity-55"
-      />
-      <img
-        src={maternityOrnamentsBackgroundUrl}
-        alt=""
-        aria-hidden="true"
-        className="absolute -left-16 bottom-0 h-[52%] w-[52%] scale-x-[-1] object-contain opacity-42"
-      />
-      <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-rose-100/55 blur-3xl" />
+      <div className="absolute inset-0 bg-[#f5f1e9]" />
+      <div className="absolute left-[8%] top-[16%] h-[54vh] w-[54vh] rounded-full border border-[#e1d8cb]" />
+      <div className="absolute right-[5%] top-[44%] h-[40vh] w-[40vh] rounded-full border border-[#e6ded2]" />
     </div>
   );
 }
 
 function DashboardCard({ title, value }: { title: string; value: string | number }) {
   const styles: Record<string, { icon: LucideIcon; iconTone: string }> = {
-    Appointments: { icon: CalendarDays, iconTone: "text-sky-700 bg-sky-50" },
-    "Tests & scans": { icon: FlaskConical, iconTone: "text-violet-700 bg-violet-50" },
-    Prescriptions: { icon: Pill, iconTone: "text-emerald-700 bg-emerald-50" },
-    Documents: { icon: FileText, iconTone: "text-slate-700 bg-slate-100" },
-    Notes: { icon: NotebookPen, iconTone: "text-purple-700 bg-purple-50" },
-    "Expenses this month": { icon: Wallet, iconTone: "text-amber-700 bg-amber-50" },
+    Appointments: { icon: CalendarDays, iconTone: "text-[#211d1a] bg-[#f1ece2]" },
+    "Tests & scans": { icon: FlaskConical, iconTone: "text-[#211d1a] bg-[#f1ece2]" },
+    Prescriptions: { icon: Pill, iconTone: "text-[#211d1a] bg-[#f1ece2]" },
+    Documents: { icon: FileText, iconTone: "text-[#211d1a] bg-[#f1ece2]" },
+    Notes: { icon: NotebookPen, iconTone: "text-[#211d1a] bg-[#f1ece2]" },
+    "Expenses this month": { icon: Wallet, iconTone: "text-[#211d1a] bg-[#f1ece2]" },
   };
-  const style = styles[title] ?? { icon: LayoutDashboard, iconTone: "text-slate-700 bg-slate-100" };
+  const style = styles[title] ?? { icon: LayoutDashboard, iconTone: "text-[#211d1a] bg-[#f1ece2]" };
   const Icon = style.icon;
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <article className="rounded-2xl border border-[#d7d0c3] bg-[#fbf8f2] p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-sm font-medium text-slate-600">{title}</h3>
         <span className={`rounded-xl p-2 ${style.iconTone}`}>
@@ -1969,7 +1989,7 @@ function CollapsibleFormSection({
       <button
         type="button"
         onClick={onToggle}
-        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+        className="inline-flex items-center gap-1 rounded-xl border border-[#d7d0c3] bg-[#fbf8f2] px-3 py-2 text-sm text-slate-700 hover:bg-[#f1ece2]"
       >
         {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         {isOpen ? `Hide ${title}` : `Add ${title}`}
@@ -1987,7 +2007,7 @@ function FormCard({
   children: ReactNode;
 }) {
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <article className="rounded-2xl border border-[#d7d0c3] bg-[#fbf8f2] p-4 shadow-sm">
       <h3 className="mb-3 text-lg font-semibold text-slate-700">{title}</h3>
       {children}
     </article>
@@ -2005,6 +2025,8 @@ function ListCard({
     id: string;
     title: string;
     subtitle: string;
+    statusLabel?: string;
+    statusClassName?: string;
     linkUrl?: string;
     linkLabel?: string;
     secondaryLinkUrl?: string;
@@ -2015,21 +2037,30 @@ function ListCard({
   onDelete?: (id: string) => void;
 }) {
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <article className="rounded-2xl border border-[#d7d0c3] bg-[#fbf8f2] p-4 shadow-sm">
       <h3 className="mb-3 text-lg font-semibold text-slate-700">{title}</h3>
       <ul className="space-y-2">
         {items.length === 0 && <li className="text-sm text-slate-500">No records yet.</li>}
         {items.map((item) => (
-          <li key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
+          <li key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-[#d7d0c3] bg-[#f1ece2]/70 p-3">
             <div>
               <p className="font-medium">{item.title}</p>
+              {item.statusLabel && (
+                <p className="mt-1">
+                  <span
+                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${item.statusClassName ?? "border-slate-200 bg-slate-50 text-slate-700"}`}
+                  >
+                    {item.statusLabel}
+                  </span>
+                </p>
+              )}
               <p className="text-sm text-slate-600">{item.subtitle}</p>
               {item.linkUrl && (
                 <a
                   href={item.linkUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-1 inline-block text-xs text-blue-700 underline"
+                  className="mt-1 inline-block text-xs text-[#2f564d] underline"
                 >
                   {item.linkLabel ?? "Open"}
                 </a>
@@ -2039,7 +2070,7 @@ function ListCard({
                   href={item.secondaryLinkUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-1 ml-3 inline-block text-xs text-blue-700 underline"
+                  className="mt-1 ml-3 inline-block text-xs text-[#2f564d] underline"
                 >
                   {item.secondaryLinkLabel ?? "Open"}
                 </a>
@@ -2052,7 +2083,7 @@ function ListCard({
                       href={link.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-block text-xs text-blue-700 underline"
+                      className="inline-block text-xs text-[#2f564d] underline"
                     >
                       {link.label}
                     </a>
@@ -2065,17 +2096,21 @@ function ListCard({
                 {onEdit && (
                   <button
                     onClick={() => onEdit(item.id)}
-                    className="rounded border px-2 py-1 text-xs"
+                    aria-label={`Edit ${item.title}`}
+                    title="Edit"
+                    className="rounded border px-2 py-1 text-slate-700"
                   >
-                    Edit
+                    <Pencil className="h-4 w-4" />
                   </button>
                 )}
                 {onDelete && (
                   <button
                     onClick={() => onDelete(item.id)}
-                    className="rounded border px-2 py-1 text-xs text-red-700"
+                    aria-label={`Delete ${item.title}`}
+                    title="Delete"
+                    className="rounded border px-2 py-1 text-red-700"
                   >
-                    Delete
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 )}
               </div>

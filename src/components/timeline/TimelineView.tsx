@@ -22,6 +22,8 @@ export type TimelineItem = {
   subtitle: string;
   date: string;
   type: TimelineEventType;
+  statusLabel?: string;
+  statusClassName?: string;
 };
 
 const eventIconClass = "h-4 w-4";
@@ -106,6 +108,15 @@ export function TimelineView({ items }: { items: TimelineItem[] }) {
                           </span>
                           <div className="min-w-0">
                             <p className="font-medium">{item.title}</p>
+                            {item.statusLabel && (
+                              <p className="mt-1">
+                                <span
+                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${item.statusClassName ?? "border-slate-200 bg-slate-50 text-slate-700"}`}
+                                >
+                                  {item.statusLabel}
+                                </span>
+                              </p>
+                            )}
                             <p className="text-sm text-slate-600">
                               {getDateLabel(item.date)} • {item.subtitle}
                             </p>

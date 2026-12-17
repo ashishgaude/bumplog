@@ -76,6 +76,7 @@ type Prescription = {
   image_path: string | null;
   appointment_id: string | null;
   instructions: string | null;
+  prescribed_at: string | null;
 };
 
 type DocumentItem = {
@@ -235,6 +236,7 @@ export default function Home() {
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [editingAppointmentId, setEditingAppointmentId] = useState<string | null>(null);
   const [editingTestScanId, setEditingTestScanId] = useState<string | null>(null);
+  const [editingPrescriptionId, setEditingPrescriptionId] = useState<string | null>(null);
   const [testScanSignedUrls, setTestScanSignedUrls] = useState<Record<string, string[]>>({});
   const [testScanResultSignedUrls, setTestScanResultSignedUrls] = useState<Record<string, string[]>>({});
   const [testScanReceiptSignedUrls, setTestScanReceiptSignedUrls] = useState<Record<string, string[]>>({});
@@ -262,6 +264,7 @@ export default function Home() {
   const [prescriptionForm, setPrescriptionForm] = useState({
     appointmentId: "",
     instructions: "",
+    prescribedAt: getLocalDateTimeNow(),
   });
   const [prescriptionFiles, setPrescriptionFiles] = useState<File[]>([]);
   const [documentForm, setDocumentForm] = useState({
@@ -382,7 +385,7 @@ export default function Home() {
           .order("due_on", { ascending: true }),
         db
           .from("prescriptions")
-          .select("id, medicine_name, image_path, appointment_id, instructions")
+          .select("id, medicine_name, image_path, appointment_id, instructions, prescribed_at")
           .eq("owner_user_id", user.id)
           .order("created_at", { ascending: false }),
         db
@@ -489,12 +492,13 @@ export default function Home() {
 
     prescriptions.forEach((item) => {
       const appointment = appointments.find((appt) => appt.id === item.appointment_id);
-      if (!appointment) return;
+      const eventDate = item.prescribed_at ?? appointment?.starts_at ?? null;
+      if (!eventDate) return;
       items.push({
         id: `prescription-${item.id}`,
         title: `Prescription uploaded`,
-        subtitle: appointment.title,
-        date: appointment.starts_at,
+        subtitle: appointment?.title ?? "No appointment",
+        date: eventDate,
         type: "prescription",
       });
     });
@@ -717,7 +721,7 @@ export default function Home() {
           .order("due_on", { ascending: true }),
         db
           .from("prescriptions")
-          .select("id, medicine_name, image_path, appointment_id, instructions")
+          .select("id, medicine_name, image_path, appointment_id, instructions, prescribed_at")
           .eq("owner_user_id", user.id)
           .order("created_at", { ascending: false }),
         db
@@ -868,6 +872,15 @@ export default function Home() {
     }
     if (table === "tests_scans" && editingTestScanId === id) {
       resetTestScanForm();
+    }
+    if (table === "prescriptions" && editingPrescriptionId === id) {
+      setEditingPrescriptionId(null);
+      setPrescriptionForm({
+        appointmentId: "",
+        instructions: "",
+        prescribedAt: getLocalDateTimeNow(),
+      });
+      setPrescriptionFiles([]);
     }
     await reloadFamilyData();
   };
@@ -1632,42 +1645,85 @@ export default function Home() {
             <section className="grid gap-4 lg:grid-cols-[340px_1fr]">
               <CollapsibleFormSection
                 title="prescription image"
-                isOpen={openFormsByTab.prescriptions}
+                isOpen={openFormsByTab.prescriptions || Boolean(editingPrescriptionId)}
                 onToggle={() => setFormOpen("prescriptions", !openFormsByTab.prescriptions)}
               >
-                <FormCard title="Add prescription image">
+                <FormCard title={editingPrescriptionId ? "Edit prescription image" : "Add prescription image"}>
                   <form
                   onSubmit={async (event) => {
                     event.preventDefault();
                     if (!supabase || !user) return;
                     clearMessages();
-                    if (prescriptionFiles.length === 0) {
-                      setErrorMessage("Please select one or more prescription images.");
-                      return;
+                    if (editingPrescriptionId) {
+                      const editingItem = prescriptions.find((item) => item.id === editingPrescriptionId) ?? null;
+                      if (!editingItem) {
+                        setErrorMessage("Prescription not found.");
+                        return;
+                      }
+
+                      let nextImagePath = editingItem.image_path;
+                      let nextMedicineName = editingItem.medicine_name ?? "Prescription image";
+                      if (prescriptionFiles.length > 0) {
+                        const uploadedPaths = await uploadFilesToStorage([prescriptionFiles[0]], "prescriptions");
+                        if (!uploadedPaths) return;
+                        nextImagePath = uploadedPaths[0];
+                        nextMedicineName =
+                          prescriptionFiles[0]?.name ||
+                          uploadedPaths[0].split("/").filter(Boolean).pop() ||
+                          "Prescription image";
+                      }
+
+                      const { error } = await supabase
+                        .schema("bumplog")
+                        .from("prescriptions")
+                        .update({
+                          appointment_id: prescriptionForm.appointmentId,
+                          instructions: prescriptionForm.instructions || null,
+                          prescribed_at: prescriptionForm.prescribedAt
+                            ? new Date(prescriptionForm.prescribedAt).toISOString()
+                            : null,
+                          image_path: nextImagePath,
+                          medicine_name: nextMedicineName,
+                        })
+                        .eq("id", editingPrescriptionId);
+                      if (error) return setErrorMessage(error.message);
+                    } else {
+                      if (prescriptionFiles.length === 0) {
+                        setErrorMessage("Please select one or more prescription images.");
+                        return;
+                      }
+                      const uploadedPaths = await uploadFilesToStorage(prescriptionFiles, "prescriptions");
+                      if (!uploadedPaths) return;
+                      const payloadRows = uploadedPaths.map((imagePath, index) => {
+                        const sourceFile = prescriptionFiles[index];
+                        const derivedName =
+                          sourceFile?.name || imagePath.split("/").filter(Boolean).pop() || "Prescription image";
+                        return {
+                          owner_user_id: user.id,
+                          medicine_name: derivedName,
+                          image_path: imagePath,
+                          appointment_id: prescriptionForm.appointmentId,
+                          instructions: prescriptionForm.instructions || null,
+                          prescribed_at: prescriptionForm.prescribedAt
+                            ? new Date(prescriptionForm.prescribedAt).toISOString()
+                            : null,
+                          created_by: user.id,
+                        };
+                      });
+                      const { error } = await supabase.schema("bumplog").from("prescriptions").insert(payloadRows);
+                      if (error) return setErrorMessage(error.message);
+                      setStatusMessage(`${payloadRows.length} prescription image(s) added.`);
                     }
-                    const uploadedPaths = await uploadFilesToStorage(prescriptionFiles, "prescriptions");
-                    if (!uploadedPaths) return;
-                    const payloadRows = uploadedPaths.map((imagePath, index) => {
-                      const sourceFile = prescriptionFiles[index];
-                      const derivedName =
-                        sourceFile?.name || imagePath.split("/").filter(Boolean).pop() || "Prescription image";
-                      return {
-                        owner_user_id: user.id,
-                        medicine_name: derivedName,
-                        image_path: imagePath,
-                        appointment_id: prescriptionForm.appointmentId,
-                        instructions: prescriptionForm.instructions || null,
-                        created_by: user.id,
-                      };
-                    });
-                    const { error } = await supabase.schema("bumplog").from("prescriptions").insert(payloadRows);
-                    if (error) return setErrorMessage(error.message);
                     setPrescriptionForm({
                       appointmentId: "",
                       instructions: "",
+                      prescribedAt: getLocalDateTimeNow(),
                     });
+                    setEditingPrescriptionId(null);
                     setPrescriptionFiles([]);
-                    setStatusMessage(`${payloadRows.length} prescription image(s) added.`);
+                    if (editingPrescriptionId) {
+                      setStatusMessage("Prescription updated.");
+                    }
                     await reloadFamilyData();
                   }}
                   className="space-y-2"
@@ -1689,8 +1745,19 @@ export default function Home() {
                       </option>
                     ))}
                   </CustomSelect>
-                  <input
+                  <CustomDateTimeInput
+                    type="datetime-local"
                     required
+                    value={prescriptionForm.prescribedAt}
+                    onChange={(event) =>
+                      setPrescriptionForm((current) => ({
+                        ...current,
+                        prescribedAt: event.target.value,
+                      }))
+                    }
+                  />
+                  <input
+                    required={!editingPrescriptionId}
                     type="file"
                     accept="image/*"
                     multiple
@@ -1711,8 +1778,25 @@ export default function Home() {
                     className="w-full rounded-md border px-3 py-2"
                   />
                   <button type="submit" className="rounded-md border border-[#211d1a] bg-[#211d1a] px-4 py-2 text-[#f8f6f1] hover:bg-[#342d28]">
-                    Save
+                    {editingPrescriptionId ? "Update" : "Save"}
                   </button>
+                  {editingPrescriptionId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPrescriptionId(null);
+                        setPrescriptionForm({
+                          appointmentId: "",
+                          instructions: "",
+                          prescribedAt: getLocalDateTimeNow(),
+                        });
+                        setPrescriptionFiles([]);
+                      }}
+                      className="ml-2 rounded-md border px-4 py-2"
+                    >
+                      Cancel
+                    </button>
+                  )}
                   </form>
                 </FormCard>
               </CollapsibleFormSection>
@@ -1721,7 +1805,7 @@ export default function Home() {
                 items={prescriptions.map((item) => ({
                   id: item.id,
                   title: item.medicine_name ?? "Prescription image",
-                  subtitle: `${parseStoragePaths(item.image_path).length} file(s) • ${
+                  subtitle: `${item.prescribed_at ? new Date(item.prescribed_at).toLocaleString() : "No date/time"} • ${parseStoragePaths(item.image_path).length} file(s) • ${
                     item.appointment_id
                       ? appointmentTitleById.get(item.appointment_id) ?? "Linked appointment"
                       : "No appointment"
@@ -1731,6 +1815,20 @@ export default function Home() {
                     label: `View file ${index + 1}`,
                   })),
                 }))}
+                onEdit={(id) => {
+                  const record = prescriptions.find((item) => item.id === id);
+                  if (!record) return;
+                  setEditingPrescriptionId(id);
+                  setFormOpen("prescriptions", true);
+                  setPrescriptionForm({
+                    appointmentId: record.appointment_id ?? "",
+                    instructions: record.instructions ?? "",
+                    prescribedAt: record.prescribed_at
+                      ? toDateTimeInputValue(new Date(record.prescribed_at))
+                      : getLocalDateTimeNow(),
+                  });
+                  setPrescriptionFiles([]);
+                }}
                 onDelete={(id) => handleDelete("prescriptions", id)}
               />
             </section>

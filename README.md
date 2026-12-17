@@ -40,6 +40,7 @@ A personal pregnancy tracker built with Vite + React + Supabase.
    - [20261216230500_enable_expense_spent_time.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261216230500_enable_expense_spent_time.sql)
    - [20261217082000_add_test_scan_receipt_image_upload.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261217082000_add_test_scan_receipt_image_upload.sql)
    - [20261217090000_add_appointment_questions.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261217090000_add_appointment_questions.sql)
+   - [20261217101500_add_prescription_datetime.sql](/Users/ashish/my-projects/bumplog/supabase/migrations/20261217101500_add_prescription_datetime.sql)
 
    [schema.sql](/Users/ashish/my-projects/bumplog/supabase/schema.sql) is kept as a reference snapshot only.
 
@@ -56,6 +57,7 @@ The app now uses username/password sign-in:
 - you can also enter a full email directly as username
 - only users allowlisted in `bumplog.app_users` with `is_active=true` can access app data
 - prescriptions support selecting multiple images per submission (stored in Supabase Storage and linked to an appointment)
+- prescriptions now support a dedicated date + time field
 - tests/scans can optionally include multiple uploaded request and result image pages
 - tests/scans can optionally include multiple uploaded receipt image pages
 - tests/scans can optionally be linked to an appointment

@@ -44,6 +44,14 @@ const typeLabels: Record<TimelineEventType, string> = {
   note: "Notes",
   expense: "Expenses",
 };
+const tiltByType: Record<TimelineEventType, string> = {
+  appointment: "rotate-[-0.4deg]",
+  test_scan: "rotate-[0.3deg]",
+  prescription: "rotate-[-0.3deg]",
+  document: "rotate-[0.2deg]",
+  note: "rotate-[-0.2deg]",
+  expense: "rotate-[0.4deg]",
+};
 
 function getGroupLabel(date: string) {
   return new Date(date).toLocaleDateString(undefined, {
@@ -139,10 +147,10 @@ export function TimelineView({ items }: { items: TimelineItem[] }) {
             <div className="space-y-4">
               {Object.entries(dayGroups).map(([day, dayItems]) => (
                 <section key={day} className="relative pl-8">
-                  <span className="absolute left-3 top-0 bottom-0 w-px bg-slate-300" />
-                  <div className="relative mb-2 rounded-md border bg-slate-50 px-3 py-2">
-                    <span className="absolute left-[-22px] top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border border-slate-300 bg-white" />
-                    <span className="absolute left-[-10px] top-1/2 h-px w-3 -translate-y-1/2 bg-slate-300" />
+                  <span className="absolute bottom-0 left-3 top-0 w-0.5 border-l-2 border-slate-300/80" />
+                  <div className="relative mb-2 rounded-lg border border-slate-300 bg-[#fbf8f2] px-3 py-2">
+                    <span className="absolute left-[-22px] top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border border-dotted border-slate-300 bg-white" />
+                    <span className="absolute left-[-10px] top-1/2 h-3 w-3 -translate-y-1/2 rounded-bl-md border-b-2 border-l-2 border-dotted border-slate-300" />
                     <h5 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                       {day} ({dayItems.length})
                     </h5>
@@ -151,9 +159,12 @@ export function TimelineView({ items }: { items: TimelineItem[] }) {
                     {dayItems.map((item) => {
                       const Icon = iconByType[item.type] ?? Clock3;
                       return (
-                        <li key={item.id} className="relative flex items-start gap-3 rounded-md border bg-white p-3">
-                          <span className="absolute left-[-22px] top-5 h-px w-3 bg-slate-300" />
-                          <span className="rounded-full border bg-slate-50 p-2 text-slate-700">
+                        <li
+                          key={item.id}
+                          className={`relative flex items-start gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-white/95 p-3 shadow-sm ${tiltByType[item.type]}`}
+                        >
+                          <span className="absolute left-[-10px] top-5 h-3 w-3 rounded-bl-md border-b-2 border-l-2 border-dotted border-slate-300" />
+                          <span className="rounded-full border border-slate-300 bg-[#fbf8f2] p-2 text-slate-700">
                             <Icon className={eventIconClass} />
                           </span>
                           <div className="min-w-0">

@@ -2109,30 +2109,32 @@ export default function Home() {
                     setActiveTab(tab);
                     setIsMobileMenuOpen(false);
                   }}
-                  className={`rounded-md px-2 py-2 text-[11px] leading-tight ${
+                  aria-label={tabMeta[tab].label}
+                  title={tabMeta[tab].label}
+                  className={`rounded-md px-2 py-2 ${
                     activeTab === tab
                       ? "border border-[#3a322d] bg-[#211d1a] text-[#f5efe6]"
                       : "border border-[#d7d0c3] bg-[#fbf8f2] text-slate-700"
                   }`}
                 >
-                  <span className="flex flex-col items-center gap-0.5">
-                    <Icon className="h-3.5 w-3.5" />
-                    {tabMeta[tab].label}
+                  <span className="flex items-center justify-center">
+                    <Icon className="h-4 w-4" />
                   </span>
                 </button>
               );
             })}
             <button
               onClick={() => setIsMobileMenuOpen((current) => !current)}
-              className={`rounded-md px-2 py-2 text-[11px] leading-tight ${
+              aria-label="More"
+              title="More"
+              className={`rounded-md px-2 py-2 ${
                 isMobileMenuOpen || !mobilePrimaryTabs.includes(activeTab)
                   ? "border border-[#3a322d] bg-[#211d1a] text-[#f5efe6]"
                   : "border border-[#d7d0c3] bg-[#fbf8f2] text-slate-700"
               }`}
             >
-              <span className="flex flex-col items-center gap-0.5">
-                <Menu className="h-3.5 w-3.5" />
-                More
+              <span className="flex items-center justify-center">
+                <Menu className="h-4 w-4" />
               </span>
             </button>
           </div>

@@ -191,15 +191,6 @@ function usernameToEmail(username: string) {
   return `${cleaned}@${usernameDomain}`;
 }
 
-function emailToUsername(email: string | null | undefined) {
-  if (!email) return "";
-  const suffix = `@${usernameDomain}`;
-  if (email.endsWith(suffix)) {
-    return email.slice(0, -suffix.length);
-  }
-  return email;
-}
-
 const appointmentStatusToneClasses: Record<AppointmentStatus, string> = {
   scheduled: "bg-amber-50 text-amber-800 border-amber-200",
   completed: "bg-emerald-50 text-emerald-800 border-emerald-200",
@@ -465,6 +456,8 @@ export default function Home() {
       return accumulator;
     }, {});
   }, [appointmentQuestions]);
+  const welcomeMatch = statusMessage.match(/^Welcome\s+(.+)$/);
+  const welcomeUsername = welcomeMatch?.[1] ?? "";
 
   const autoTimelineItems = useMemo<AutoTimelineItem[]>(() => {
     const items: AutoTimelineItem[] = [];
@@ -945,7 +938,11 @@ export default function Home() {
             Username signs in as {`username@${usernameDomain}`} unless you enter a full email.
           </p>
         </form>
-        {statusMessage && <p className="mt-3 text-sm text-emerald-700">{statusMessage}</p>}
+        {statusMessage && (
+          <p className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            {statusMessage}
+          </p>
+        )}
         {errorMessage && <p className="mt-3 text-sm text-red-700">{errorMessage}</p>}
       </main>
     );
@@ -998,25 +995,46 @@ export default function Home() {
           <img src={appLogoUrl} alt="BumpLog logo" className="h-20 w-20" />
           <div>
           <h1 className="brand-title text-2xl font-semibold text-[#f8f2ea] sm:text-3xl">BumpLog</h1>
-          <p className="text-sm text-[#d3c8b9]">Signed in as {emailToUsername(user.email)}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button onClick={handleSignOut} className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm text-[#f8f2ea] hover:bg-white/15">
+          <button
+            onClick={handleSignOut}
+            className="rounded-full border border-white/25 bg-white/10 px-3 py-2 text-sm text-[#f8f2ea] hover:bg-white/15 sm:px-4"
+            aria-label="Sign out"
+            title="Sign out"
+          >
             <span className="inline-flex items-center gap-1">
               <LogOut className="h-4 w-4" />
-              Sign out
+              <span className="hidden sm:inline">Sign out</span>
             </span>
           </button>
         </div>
         </div>
       </header>
 
-      <p className="mb-6 inline-flex rounded-full border border-[#cdc4b4] bg-[#fbf8f2] px-3 py-1 text-sm text-slate-600">
-        Personal mode is enabled.
-      </p>
-
-      {statusMessage && <p className="mb-3 text-sm text-emerald-700">{statusMessage}</p>}
+      {statusMessage &&
+        (welcomeMatch ? (
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-[#d7d0c3] bg-[#fbf8f2] px-3 py-2 text-sm text-[#3e2f27]">
+            <p>
+              <span className="mr-1">👋</span>
+              Welcome back{welcomeUsername ? `, ${welcomeUsername}` : ""}
+            </p>
+            <button
+              type="button"
+              onClick={() => setStatusMessage("")}
+              className="rounded-full border border-[#d7d0c3] bg-white p-1 text-slate-600 hover:bg-[#f1ece2]"
+              aria-label="Dismiss welcome message"
+              title="Dismiss"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ) : (
+          <p className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            {statusMessage}
+          </p>
+        ))}
       {errorMessage && <p className="mb-3 text-sm text-red-700">{errorMessage}</p>}
       {loadingData && <p className="mb-3 text-sm text-slate-500">Refreshing data...</p>}
 
@@ -1051,7 +1069,7 @@ export default function Home() {
           <div className="space-y-4">
           {activeTab === "dashboard" && (
             <section className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                 <DashboardCard title="Appointments" value={appointments.length} />
                 <DashboardCard title="Tests & scans" value={testsScans.length} />
                 <DashboardCard title="Prescriptions" value={prescriptions.length} />
@@ -2097,6 +2115,13 @@ export default function Home() {
                     );
                   })}
               </div>
+              <button
+                onClick={handleSignOut}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-md border border-[#3a322d] bg-[#211d1a] px-3 py-2 text-sm text-[#f5efe6]"
+              >
+                <LogOut className="h-4 w-4" />
+                Sign out
+              </button>
             </div>
           )}
           <div className="mx-auto grid max-w-7xl grid-cols-5 gap-1">

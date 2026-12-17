@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: "BumpLog",
         description:
           "Pregnancy tracker for appointments, tests, prescriptions, reminders, notes, and expenses.",
-        theme_color: "#FF6B8B",
-        background_color: "#FAFAFD",
+        theme_color: "#211d1a",
+        background_color: "#f5f1e9",
         display: "standalone",
         start_url: "/bumplog/",
         scope: "/bumplog/",

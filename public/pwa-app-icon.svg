@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FAFAFD" />
-      <stop offset="100%" stop-color="#F5F6FA" />
+      <stop offset="0%" stop-color="#F5F1E9" />
+      <stop offset="100%" stop-color="#F0E9DE" />
     </linearGradient>
     <linearGradient id="iconBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#FFF6F7" />
+      <stop offset="100%" stop-color="#F6EFE7" />
     </linearGradient>
     <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FF927A" />
-      <stop offset="50%" stop-color="#FF6B8B" />
-      <stop offset="100%" stop-color="#FF527B" />
+      <stop offset="0%" stop-color="#7E6754" />
+      <stop offset="50%" stop-color="#5F4A3E" />
+      <stop offset="100%" stop-color="#3E2F27" />
     </linearGradient>
     <linearGradient id="iconBorder" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFEAEA" />
-      <stop offset="100%" stop-color="#FFD3DA" />
+      <stop offset="0%" stop-color="#E9DDD0" />
+      <stop offset="100%" stop-color="#D2C2AE" />
     </linearGradient>
   </defs>
 

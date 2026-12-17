@@ -2,19 +2,19 @@
   <defs>
     <linearGradient id="iconBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#FFF6F7" />
+      <stop offset="100%" stop-color="#F6EFE7" />
     </linearGradient>
     <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FF927A" />
-      <stop offset="50%" stop-color="#FF6B8B" />
-      <stop offset="100%" stop-color="#FF527B" />
+      <stop offset="0%" stop-color="#7E6754" />
+      <stop offset="50%" stop-color="#5F4A3E" />
+      <stop offset="100%" stop-color="#3E2F27" />
     </linearGradient>
     <linearGradient id="iconBorder" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFEAEA" />
-      <stop offset="100%" stop-color="#FFD3DA" />
+      <stop offset="0%" stop-color="#E9DDD0" />
+      <stop offset="100%" stop-color="#D2C2AE" />
     </linearGradient>
     <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#FF6B8B" flood-opacity="0.12" />
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#211D1A" flood-opacity="0.12" />
       <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#1E2230" flood-opacity="0.03" />
     </filter>
   </defs>

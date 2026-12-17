@@ -7,6 +7,7 @@ import {
   Pill,
   Wallet,
 } from "lucide-react";
+import { useMemo, useState } from "react";
 
 export type TimelineEventType =
   | "appointment"
@@ -35,6 +36,14 @@ const iconByType = {
   note: NotebookPen,
   expense: Wallet,
 } as const;
+const typeLabels: Record<TimelineEventType, string> = {
+  appointment: "Appointments",
+  test_scan: "Tests/scans",
+  prescription: "Prescriptions",
+  document: "Documents",
+  note: "Notes",
+  expense: "Expenses",
+};
 
 function getGroupLabel(date: string) {
   return new Date(date).toLocaleDateString(undefined, {
@@ -61,6 +70,25 @@ function getDateLabel(date: string) {
 }
 
 export function TimelineView({ items }: { items: TimelineItem[] }) {
+  const [activeType, setActiveType] = useState<"all" | TimelineEventType>("all");
+  const filteredItems = useMemo(
+    () => (activeType === "all" ? items : items.filter((item) => item.type === activeType)),
+    [items, activeType],
+  );
+
+  const grouped = useMemo(
+    () =>
+      filteredItems.reduce<Record<string, Record<string, TimelineItem[]>>>((accumulator, item) => {
+        const monthKey = getGroupLabel(item.date);
+        const dayKey = getDayGroupLabel(item.date);
+        accumulator[monthKey] = accumulator[monthKey] ?? {};
+        accumulator[monthKey][dayKey] = accumulator[monthKey][dayKey] ?? [];
+        accumulator[monthKey][dayKey].push(item);
+        return accumulator;
+      }, {}),
+    [filteredItems],
+  );
+
   if (items.length === 0) {
     return (
       <article className="rounded-lg border p-4">
@@ -70,18 +98,40 @@ export function TimelineView({ items }: { items: TimelineItem[] }) {
     );
   }
 
-  const grouped = items.reduce<Record<string, Record<string, TimelineItem[]>>>((accumulator, item) => {
-    const monthKey = getGroupLabel(item.date);
-    const dayKey = getDayGroupLabel(item.date);
-    accumulator[monthKey] = accumulator[monthKey] ?? {};
-    accumulator[monthKey][dayKey] = accumulator[monthKey][dayKey] ?? [];
-    accumulator[monthKey][dayKey].push(item);
-    return accumulator;
-  }, {});
-
   return (
     <article className="rounded-lg border p-4">
-      <h3 className="mb-3 text-lg font-semibold">Timeline</h3>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-semibold">Timeline</h3>
+        <span className="text-xs text-slate-500">{filteredItems.length} item(s)</span>
+      </div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveType("all")}
+          className={`rounded-full border px-3 py-1 text-xs ${
+            activeType === "all" ? "border-slate-700 bg-slate-700 text-white" : "border-slate-300 bg-white text-slate-700"
+          }`}
+        >
+          All
+        </button>
+        {(Object.keys(typeLabels) as TimelineEventType[]).map((type) => (
+          <button
+            key={type}
+            type="button"
+            onClick={() => setActiveType(type)}
+            className={`rounded-full border px-3 py-1 text-xs ${
+              activeType === type
+                ? "border-slate-700 bg-slate-700 text-white"
+                : "border-slate-300 bg-white text-slate-700"
+            }`}
+          >
+            {typeLabels[type]}
+          </button>
+        ))}
+      </div>
+      {filteredItems.length === 0 && (
+        <p className="mb-2 text-sm text-slate-500">No timeline events for this filter.</p>
+      )}
       <div className="space-y-5">
         {Object.entries(grouped).map(([month, dayGroups]) => (
           <section key={month}>

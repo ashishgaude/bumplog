@@ -884,7 +884,7 @@ export default function Home() {
       <main className="relative isolate mx-auto max-w-3xl p-8">
         <BackgroundGraphics />
         <div className="flex items-center gap-3">
-          <img src={appLogoUrl} alt="BumpLog logo" className="h-10 w-10 rounded-xl border bg-white p-1" />
+          <img src={appLogoUrl} alt="BumpLog logo" className="h-16 w-16" />
           <h1 className="brand-title text-2xl font-semibold">BumpLog</h1>
         </div>
         <p className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
@@ -909,7 +909,7 @@ export default function Home() {
       <main className="relative isolate mx-auto min-h-screen max-w-md px-6 py-12">
         <BackgroundGraphics />
         <div className="flex items-center gap-3">
-          <img src={appLogoUrl} alt="BumpLog logo" className="h-12 w-12 rounded-xl border bg-white p-1" />
+          <img src={appLogoUrl} alt="BumpLog logo" className="h-20 w-20" />
           <h1 className="brand-title text-3xl font-semibold">BumpLog</h1>
         </div>
         <p className="mt-2 text-sm text-slate-600">
@@ -965,7 +965,7 @@ export default function Home() {
       <main className="relative isolate mx-auto min-h-screen max-w-xl px-6 py-12">
         <BackgroundGraphics />
         <div className="flex items-center gap-3">
-          <img src={appLogoUrl} alt="BumpLog logo" className="h-12 w-12 rounded-xl border bg-white p-1" />
+          <img src={appLogoUrl} alt="BumpLog logo" className="h-20 w-20" />
           <h1 className="brand-title text-3xl font-semibold">BumpLog</h1>
         </div>
         <p className="mt-4 rounded-md border border-red-300 bg-red-50 p-4 text-red-800">
@@ -995,7 +995,7 @@ export default function Home() {
         <div className="pointer-events-none absolute bottom-[-52px] right-[22%] h-56 w-56 rounded-full border border-white/10" />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <img src={appLogoUrl} alt="BumpLog logo" className="h-12 w-12 rounded-xl border border-white/20 bg-white/90 p-1" />
+          <img src={appLogoUrl} alt="BumpLog logo" className="h-20 w-20" />
           <div>
           <h1 className="brand-title text-2xl font-semibold text-[#f8f2ea] sm:text-3xl">BumpLog</h1>
           <p className="text-sm text-[#d3c8b9]">Signed in as {emailToUsername(user.email)}</p>
